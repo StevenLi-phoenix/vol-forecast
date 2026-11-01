@@ -1,4 +1,4 @@
-"""Z0-Z3 feature spaces as sklearn Pipelines (to be implemented; see PRD "模型与特征变换")."""
+"""Z0-Z3 feature spaces as sklearn Pipelines."""
 from sklearn.pipeline import Pipeline
 
 

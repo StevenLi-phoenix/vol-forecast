@@ -1,4 +1,4 @@
-"""Walk-forward CV, metrics and the 72-row results table (to be implemented)."""
+"""Walk-forward CV, metrics and the 72-row results table."""
 import pandas as pd
 
 
