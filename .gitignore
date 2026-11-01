@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+# raw downloads are pinned on HF/Kaggle (see data/MANIFEST.json); extracted CSVs are re-derivable
+data/raw/*.csv
+data/raw/*.zip
+!data/raw/.gitkeep

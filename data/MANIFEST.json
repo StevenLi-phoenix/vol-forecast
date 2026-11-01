@@ -1,0 +1,62 @@
+{
+  "files": {
+    "weekly.csv": {
+      "sha256": "2133a3e1c46a75d2f0d8a63f3458d711e3566c53c69a1ab133f4c1e5a34bf0d4",
+      "bytes": 387073
+    },
+    "BAA10Y.csv": {
+      "sha256": "c6e37a6ca40dfae67fa0c9c0d3e456fdcaee6ed4fcdbc3d90c990bc73bfd0fc0",
+      "bytes": 168664
+    },
+    "F-F_Momentum_Factor_daily.csv": {
+      "sha256": "00b9291e5c7d5c35d4a94b62782a6fe2c0b25ba7999896016474d6d19757b0b4",
+      "bytes": 473140
+    },
+    "F-F_Momentum_Factor_daily_CSV.zip": {
+      "sha256": "e56d5bc845544e2993e77353b12c611cfce3149ef754f9b59fc67904ddadd369",
+      "bytes": 85338
+    },
+    "F-F_Research_Data_5_Factors_2x3_daily.csv": {
+      "sha256": "0128e9cae82bc347b9c2c1670dcf7d2bf1f1c3b87ddd0976ba50d229882d3ceb",
+      "bytes": 1019175
+    },
+    "F-F_Research_Data_5_Factors_2x3_daily_CSV.zip": {
+      "sha256": "e58577223032aa45071a46686f7068900c371b516c9eb04e28e974c34264f84f",
+      "bytes": 150489
+    },
+    "T10Y3M.csv": {
+      "sha256": "853e058a1353e5003ccbf8ad4f678774ce2d19876c40b68c90a1bd3ff5822be9",
+      "bytes": 186433
+    },
+    "VIXCLS.csv": {
+      "sha256": "7cfbdd416b37b45f1fb2ab7d476e9965aed3db8a402a258a56b207df73624702",
+      "bytes": 161782
+    }
+  },
+  "built_on": "2026-11-01",
+  "sample_start": "1990-03-23",
+  "sample_end": "2026-09-25",
+  "n_weeks": 1893,
+  "target": "target_lrv_next",
+  "core_features": [
+    "lrv_1w",
+    "lrv_4w",
+    "lrv_12w",
+    "lvix",
+    "vrp",
+    "ret_1w",
+    "ret_4w",
+    "neg_ret_1w",
+    "max_abs_ret",
+    "lrv_smb",
+    "lrv_hml",
+    "lrv_rmw",
+    "lrv_cma",
+    "lrv_mom"
+  ],
+  "optional_features": [
+    "term_spread",
+    "credit_spread"
+  ],
+  "french_database": "CRSP 202609 (see header of the Ken French files)"
+}
