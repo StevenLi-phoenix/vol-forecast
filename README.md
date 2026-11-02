@@ -123,7 +123,9 @@ src/
   transforms.py  Z0–Z3 pipelines for Ridge, KNN and MLP
   evaluate.py    walk-forward CV, metrics, baselines, 72-model grid, final test
 scripts/         build_dataset.py, plot_rv.py, run_grid.py
-report/          grid_results.csv, baseline_results.csv
+notebooks/       final_project.ipynb (sections A–F skeleton; calls src/)
+report/          report.tex (XeLaTeX skeleton), grid_results.csv, baseline_results.csv
+slides/          outline.md
 tests/           pytest suite
 figures/         generated figures
 ```

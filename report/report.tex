@@ -1,0 +1,30 @@
+% XeLaTeX report skeleton: sections A-F follow the Final Project PDF. Build: tectonic report.tex
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,graphicx,booktabs,hyperref}
+\graphicspath{{../figures/}}
+\title{Forecasting Weekly Realised Volatility of the US Equity Market}
+\author{Steven Li \and Partner Name}
+\date{CS-UY 4563 Final Project, Fall 2026}
+\begin{document}
+\maketitle
+
+\section*{A. Abstract}
+TODO (write last): task, method, best model with its test MSE, conclusion.
+
+\section{Introduction}
+TODO: data sources (Ken French, FRED), sample size, features, target $y_t=\log RV_{t+1}$; why volatility rather than returns.
+
+\section{Exploratory Data Analysis}
+TODO: RV vs $\log$ RV, feature--target relationships, correlation matrix, PCA. State how each finding drives preprocessing.
+
+\section{Modeling}
+TODO: Ridge, KNN, MLP; feature spaces Z0--Z3; regularisation grids and why.
+
+\section{Results}
+TODO: 72-row results table (train/val MSE and $R^2$); validation MSE vs regularisation, one figure per model.
+
+\section{Analysis}
+TODO: test score of the final model (evaluated once), residuals vs VIX, 2020 residuals, bias--variance discussion, limitations.
+
+\end{document}
