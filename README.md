@@ -38,6 +38,20 @@ All features use data up to week *t* only.
 - Time-ordered split with no shuffling: training and validation on 1990–2018 with walk-forward `TimeSeriesSplit`, test on 2019 onward (shaded in the figure above).
 - Any scaler, polynomial, spline or PCA step belongs inside an sklearn `Pipeline` and is fitted on training folds only.
 - Baselines: random walk (`ŷ = log RV(t)`), HAR-OLS on `lrv_1w`/`lrv_4w`/`lrv_12w`, and the training mean.
+- Walk-forward CV is `TimeSeriesSplit(n_splits=5, gap=1)` (`gap=4` for a 4-week target); the main metric is MSE on log RV, with R² measured against the training-mean forecast.
+
+## Models and feature spaces
+
+3 models × 4 feature spaces × 6 regularisation values = 72 models (`src/transforms.py`, `src/evaluate.py`).
+
+| Space | Ridge (λ = 1e-3 … 100) | KNN (k = 1, 5, 15, 40, 80, 160) | MLP (α = 1e-5 … 1) |
+|---|---|---|---|
+| Z0 | 14 standardised features | 14 standardised features | 1 hidden layer (64) |
+| Z1 | quadratic polynomial (119 dims) | PCA, 90% variance | 2 hidden layers |
+| Z2 | cubic polynomial (679 dims) | K-means distances (8 clusters) | 3 hidden layers |
+| Z3 | PCA → quadratic polynomial | core 5 features → quadratic → PCA | quadratic input + 2 hidden layers |
+
+MLP results are averaged over 3 seeds with early stopping. Every transform sits inside the `Pipeline`, so it is fitted on training folds only. `final_test` scores the 2019+ test period and is meant to be called once, after model selection.
 
 ## Installation
 
@@ -58,6 +72,9 @@ PYTHONPATH=. .venv/bin/python scripts/build_dataset.py
 
 # regenerate the figure at the top of this file
 PYTHONPATH=. .venv/bin/python scripts/plot_rv.py
+
+# 72-model walk-forward grid + baselines -> report/grid_results.csv, report/baseline_results.csv
+PYTHONPATH=. .venv/bin/python scripts/run_grid.py
 
 # run the tests
 .venv/bin/python -m pytest
@@ -103,9 +120,10 @@ data/
 src/
   data.py        download, parse, merge
   features.py    weekly aggregation, features, target, leakage check
-  transforms.py  feature-space pipelines (interface only)
-  evaluate.py    cross-validation and metrics (interface only)
-scripts/         build_dataset.py, plot_rv.py
+  transforms.py  Z0–Z3 pipelines for Ridge, KNN and MLP
+  evaluate.py    walk-forward CV, metrics, baselines, 72-model grid, final test
+scripts/         build_dataset.py, plot_rv.py, run_grid.py
+report/          grid_results.csv, baseline_results.csv
 tests/           pytest suite
 figures/         generated figures
 ```
