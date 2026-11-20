@@ -1,0 +1,673 @@
+\documentclass[UTF8,fontset=none,zihao=5,a4paper]{ctexart}
+\setCJKmainfont{Noto Serif CJK SC}[BoldFont={Noto Serif CJK SC Bold}]
+\setCJKsansfont{Noto Sans CJK SC}
+\setCJKfamilyfont{zhhei}{Noto Sans CJK SC}
+\usepackage{amsmath,amssymb,bm}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{graphicx,booktabs,float,caption,subcaption,xcolor,enumitem,fancyhdr,array,multirow}
+\usepackage[hidelinks]{hyperref}
+\usepackage[most]{tcolorbox}
+\graphicspath{{../figures/}}
+\linespread{1.3}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+\definecolor{accent}{HTML}{4C78A8}
+\ctexset{section/format=\Large\bfseries\sffamily\color{accent}, subsection/format=\large\bfseries\sffamily}
+\newtcolorbox{keybox}[1][]{colback=accent!6,colframe=accent!70,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries\sffamily,title=#1}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily 周度波动率预测：线性回归族与树模型}
+\fancyhead[R]{\small\sffamily CS-UY 4563 Final Project}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\lrv}{\log RV}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries\sffamily 周度市场波动率预测}\\[6pt]
+{\large\sffamily 线性回归族与树模型：方法、结果与分析综述}\\[10pt]
+{\normalsize 陆曦（Xi Lu, xl5718） \quad · \quad CS-UY 4563 Introduction to Machine Learning \quad · \quad 2026 年 11 月}
+\end{center}
+\vspace{4pt}
+
+\begin{keybox}[摘要]
+我们用 1990–2026 年的公开日度数据（Fama–French 因子与 VIX）构造了 1{,}900 个周度样本和 14 个特征，预测下一周美股市场的对数已实现波动率。在 1990–2018 年的开发集上用 5 折 walk-forward 交叉验证，评估了 114 个线性回归族模型（Ridge、Lasso、Elastic Net、Huber、LAD、加权最小二乘、核岭回归、PCR、PLS，配合多项式、样条、随机傅里叶等特征映射）和 72 个树模型（剪枝回归树、随机森林、梯度提升，按 MATH-GA 2711 第 10 讲的框架），KNN 作为课程认可的备选模型保留。
+
+\textbf{主要结论：}(1) 原始特征上的线性模型最好，验证 MSE 约 0.164–0.166，样本外 $R^2\approx0.58$，比文献标准的 HAR 模型（0.200）低约 17\%；(2) 最好的树模型（随机森林 + 线性指数特征）为 0.172，梯度提升 0.181，都不如线性模型；以 Ridge 为起点做梯度提升，每多一棵树都更差，说明线性模型之后已无可利用的非线性结构；(3) 失败机制是两个方向的\textbf{外推}：多项式映射外推过度，树和 KNN 完全不能外推，在 2008 年危机中随机森林的误差是线性模型的 2 倍；(4) 随机森林的袋外误差比 walk-forward 验证乐观约 10\%。2019 年之后的测试集尚未使用，将在 MLP 模型选定后统一评估一次。
+\end{keybox}
+
+\tableofcontents
+\vspace{6pt}
+
+%=====================================================================
+\section{问题与数据}
+
+\subsection{预测任务}
+设 $r_d$ 为第 $d$ 个交易日的美股市场收益（Fama–French 的 Mkt-RF 加无风险利率 RF）。第 $t$ 周的年化已实现波动率为
+\begin{equation}
+RV_t=\sqrt{\frac{252}{n_t}\sum_{d\in t} r_d^2},
+\end{equation}
+其中 $n_t$ 是该周的交易日数。任务是一个\textbf{回归}问题：用第 $t$ 周收盘时已知的信息，预测
+\begin{equation}
+y_t=\log RV_{t+1}.
+\end{equation}
+预测波动率而不是收益率，是因为收益率几乎不可预测（$R^2\approx0$），而波动率有很强的持续性（“波动聚集”），不同模型之间的差异才有意义。取对数是因为 RV 严重右偏（偏度 2.75），取对数后接近对称（偏度 0.15），见图~\ref{fig:diag}。
+
+\subsection{数据来源}
+\begin{table}[H]\centering\small
+\begin{tabular}{p{4.6cm}p{4.2cm}p{6cm}}
+\toprule
+数据 & 来源 & 用途\\\midrule
+Fama/French 5 Factors (2x3) Daily & Ken French Data Library & 市场收益、SMB、HML、RMW、CMA、RF\\
+Momentum Factor Daily & Ken French Data Library & Mom 因子\\
+VIXCLS & FRED（圣路易斯联储） & VIX 日收盘\\
+\bottomrule
+\end{tabular}
+\end{table}
+按交易日内连接后得到 9{,}230 个交易日（1990-01-02 至 2026-08-31）。按周五为周末聚合，构造滞后特征并去掉首尾不完整的周后，得到 \textbf{1{,}900 个周度样本}（1990-03-23 至 2026-08-21）。
+
+\subsection{特征}
+所有特征只用第 $t$ 周及以前的数据。
+
+\begin{table}[H]\centering\small
+\begin{tabular}{p{0.6cm}p{3.4cm}p{5.2cm}p{4.6cm}}
+\toprule
+\# & 特征 & 定义 & 直觉\\\midrule
+1–3 & lrv\_1w, lrv\_4w, lrv\_12w & $\log RV_t$ 及其过去 4 周、12 周均值 & HAR 结构：三个时间尺度上的波动持续性\\
+4 & lvix & $\log \mathrm{VIX}_t$ & 市场对未来 30 天波动的预期\\
+5 & vrp & $(\mathrm{VIX}_t/100)^2-RV_t^2$ & 方差风险溢价\\
+6–7 & ret\_1w, ret\_4w & 过去 1 周、4 周的复利收益 & 近期涨跌\\
+8 & neg\_ret\_1w & $\min(\text{ret\_1w},0)$ & 杠杆效应：下跌后波动上升\\
+9 & max\_abs\_ret & 本周最大单日 $|r_d|$ & 单日冲击\\
+10–14 & lrv\_smb … lrv\_mom & 五个风格因子各自的周度 $\log RV$ & 横截面压力\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{防止数据泄露}
+Notebook 中有两个自动断言：(1) 目标恰好等于下一行的 lrv\_1w，且没有任何特征和目标相同；(2) 随机抽 8 周，把日度数据\textbf{截断}到该周周五后重新构造特征，结果必须与全样本构造的完全一致。第二条保证了任何特征都不可能含有未来信息。
+
+%=====================================================================
+\section{验证设计与评估指标}
+
+\subsection{按时间切分}
+\begin{itemize}
+\item \textbf{开发集} 1990–2018（1{,}501 周）：所有模型选择都只在这里进行。
+\item \textbf{测试集} 2019 至样本末（399 周，含 2020 年 COVID 冲击）：目前锁定，等三类模型（含 MLP）都选定后\textbf{只评估一次}。
+\item \textbf{Walk-forward 交叉验证}：\texttt{TimeSeriesSplit(n\_splits=5, gap=1)}。每折只用过去训练、用接下来约 5 年验证（图~\ref{fig:cv}）。绝不打乱顺序，否则模型会在“看过 2009 年”的情况下预测 2008 年。
+\item 标准化、PCA、多项式、样条、K-means 等全部放在 \texttt{Pipeline} 里，只在每折的训练部分拟合。
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\linewidth]{cv_timeline.png}
+\caption{Walk-forward 交叉验证。蓝色为训练段，橙色为验证段；第一折只有 250 周训练数据，最后一折有 1{,}250 周。}\label{fig:cv}
+\end{figure}
+
+\subsection{指标}
+对每个配置，在 5 折上分别记录训练和验证的 MSE、MAE 和 $R^2$（都在 $\log RV$ 尺度上），报告 5 折平均值。验证 $R^2$ 采用样本外定义
+\begin{equation}
+R^2_{oos}=1-\frac{\sum_{i\in\text{val}}(y_i-\hat y_i)^2}{\sum_{i\in\text{val}}(y_i-\bar y_{\text{train}})^2},
+\end{equation}
+即相对于“用训练集均值预测”的改进。每个（模型，特征空间，超参数）组合算一个模型。
+
+\subsection{基准模型}
+\begin{table}[H]\centering\small
+\begin{tabular}{lcccc}
+\toprule
+基准 & 训练 MSE & 验证 MSE & 验证 $R^2_{oos}$ & 验证 MAE\\\midrule
+训练集均值 & 0.300 & 0.406 & 0.000 & 0.511\\
+随机游走 $\hat y_t=\log RV_t$ & 0.270 & 0.286 & 0.264 & 0.417\\
+HAR-OLS（lrv\_1w, lrv\_4w, lrv\_12w） & 0.173 & \textbf{0.200} & 0.485 & 0.346\\
+\bottomrule
+\end{tabular}
+\end{table}
+HAR（Corsi, 2009）是波动率预测文献中的标准线性基准。本文所有模型都和 HAR-OLS（0.200）及随机游走（0.286）比较。
+
+%=====================================================================
+\section{建模前的诊断}
+在选择损失函数和加权方式之前，我们先用 HAR 残差检查三件事（图~\ref{fig:diag}）。
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{linear_diagnostics.png}
+\caption{左两图：目标变量取对数前后的分布；第三图：HAR 残差与 VIX 水平；右图：HAR 残差的自相关函数，虚线为 $\pm1.96/\sqrt{n}$。}\label{fig:diag}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{偏态与厚尾}：RV 偏度 2.75，$\log RV$ 偏度 0.15；残差超额峰度 0.88，只是轻度厚尾。所以对 $\log RV$ 建模，稳健损失（Huber、LAD）预期只有小幅帮助。
+\item \textbf{异方差}：把残差平方对 $\log\mathrm{VIX}$ 回归，斜率的 $t$ 值为 $-0.4$，不显著。取对数已经基本消除了异方差，加权最小二乘预期作用不大。
+\item \textbf{自相关}：滞后 1、2 周的残差自相关约 0.08 和 0.10，略超出显著性边界，但合起来只占残差方差的 1–2\%。
+\end{enumerate}
+这些预期在第 4.3 节用实际模型逐一检验。
+
+%=====================================================================
+\section{线性回归族：方法}
+
+\subsection{Ridge 回归与特征映射}
+在特征空间 $Z=\phi(X)$ 中求解
+\begin{equation}
+\hat\beta_\lambda=\arg\min_\beta \|y-Z\beta\|_2^2+\lambda\|\beta\|_2^2=(Z^\top Z+\lambda I)^{-1}Z^\top y .
+\end{equation}
+$\lambda$ 越大，系数越向零收缩：偏差上升、方差下降。每个特征空间在映射之后都重新标准化，使同一个 $\lambda$ 对所有坐标的惩罚力度相同。所有空间使用同一组 $\lambda\in\{10^{-1},1,10,10^2,10^3,10^4\}$，这样曲线可以直接比较；这个范围让每条曲线都能看到偏差–方差权衡的两端。
+
+\begin{table}[H]\centering\small
+\begin{tabular}{p{2.8cm}p{6.6cm}cp{3.6cm}}
+\toprule
+空间 & 映射 $\phi$ & 维数 & 用意\\\midrule
+Z0 原始 & 14 个标准化特征 & 14 & 无变换基线\\
+Z1 二次多项式 & 全部平方项与两两交互项 & 119 & 表达杠杆不对称、VIX×持续性等交互\\
+Z2 三次多项式 & 三阶多项式 & 679 & 更高复杂度，定位过拟合从哪里开始\\
+Z3 PCA5→二次 & 先 PCA 降到 5 维，再做二次多项式（链式变换算一种） & 20 & 先去掉 RV 滞后之间的共线性，再低成本地加入曲率\\
+Z4 三次样条 & 每个特征用 6 个分位数节点的三次 B 样条，两端\textbf{线性外推} & 112 & 灵活的可加曲线，外推时退化为线性（自然样条的思想）\\
+Z5 随机傅里叶 & 500 个随机傅里叶特征，近似 RBF 核（$\gamma=0.02$） & 500 & 光滑的、非可加的非线性\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{随机傅里叶特征。} 由 Bochner 定理，平移不变核 $k(x,x')=\exp(-\gamma\|x-x'\|^2)$ 可以写成 $\mathbb{E}_{\omega,b}[2\cos(\omega^\top x+b)\cos(\omega^\top x'+b)]$，其中 $\omega\sim\mathcal N(0,2\gamma I)$，$b\sim U[0,2\pi]$。抽 $D=500$ 组 $(\omega_j,b_j)$，令 $\phi_j(x)=\sqrt{2/D}\cos(\omega_j^\top x+b_j)$，那么在 $\phi(x)$ 上做 Ridge 就近似于核岭回归，但计算量只与 $D$ 有关。
+
+\paragraph{有效自由度。} 设标准化后的设计矩阵奇异值为 $d_j$，Ridge 的有效自由度为
+\begin{equation}
+\mathrm{df}(\lambda)=\operatorname{tr}\!\big[Z(Z^\top Z+\lambda I)^{-1}Z^\top\big]=\sum_j \frac{d_j^2}{d_j^2+\lambda}.
+\end{equation}
+它衡量拟合“实际上”用了多少个参数。同一个 $\lambda$ 在不同空间里含义不同，但 df 可以把所有空间放到同一条复杂度轴上比较（图~\ref{fig:effdf}）。
+
+\subsection{Lasso 与 Elastic Net：稀疏惩罚}
+保持平方损失，换成
+\begin{align}
+\text{Lasso:}&\quad \min_\beta \tfrac{1}{2n}\|y-Z\beta\|_2^2+\lambda\|\beta\|_1,\\
+\text{Elastic Net:}&\quad \min_\beta \tfrac{1}{2n}\|y-Z\beta\|_2^2+\lambda\big[\rho\|\beta\|_1+\tfrac{1-\rho}{2}\|\beta\|_2^2\big],\quad \rho=0.5 .
+\end{align}
+$\ell_1$ 惩罚会把一部分系数压成恰好为零，起到特征选择的作用；Elastic Net 中的 $\ell_2$ 部分让高度相关的特征（如三个 RV 滞后项）倾向于一起进入或一起退出。两者都在原始空间（看 14 个特征中哪些保留）和样条空间（112 个基函数，稀疏性可以关掉整段曲线）中拟合。注意 scikit-learn 把平方损失除以 $2n$，所以这里的 $\lambda$ 和 Ridge 的不在同一尺度上。
+
+\subsection{换损失函数：Huber、LAD 与加权最小二乘}
+\paragraph{Huber 损失。} 残差 $r$ 的损失为
+\begin{equation}
+\rho_\epsilon(r)=\begin{cases} r^2, & |r|\le\epsilon\sigma\\ 2\epsilon\sigma|r|-\epsilon^2\sigma^2, & |r|>\epsilon\sigma\end{cases}
+\end{equation}
+在中间是平方损失，在尾部是线性损失，少数危机周不会主导整个拟合。取 $\epsilon=1.35$（正态误差下有 95\% 的效率），同时估计尺度 $\sigma$，改变 $\ell_2$ 惩罚 $\lambda$。
+
+\paragraph{LAD / 中位数回归。} \texttt{QuantileRegressor(quantile=0.5)} 求解 $\min_\beta\sum_i|y_i-z_i^\top\beta|+\lambda\|\beta\|_1$，估计的是条件\textbf{中位数}。如果关心的是 MAE，这是更合适的目标。更一般地，分位数 $\tau$ 的 pinball 损失为 $\rho_\tau(r)=\max(\tau r,(\tau-1)r)$，第 5.6 节用 $\tau=0.9$ 预测尾部。
+
+\paragraph{可行加权最小二乘（FWLS-Ridge）。} 若误差方差 $\sigma_i^2$ 随样本变化，最优的线性估计是用权重 $w_i=1/\sigma_i^2$ 的加权最小二乘。$\sigma_i^2$ 未知，所以分三步：(1) 拟合普通 Ridge，得残差 $\hat r_i$；(2) 用 Ridge 把 $\log\hat r_i^2$ 对特征回归，得 $\hat\sigma_i^2$；(3) 以 $w_i\propto1/\hat\sigma_i^2$（截断在中位数的 0.1–10 倍并归一化）重新拟合 Ridge。
+
+\paragraph{广义最小二乘（GLS）。} GLS 处理的是\textbf{相关}误差。第 3 节显示残差自相关只占方差的 1–2\%，而且特征里已有 1、4、12 周的波动滞后，吸收了大部分持续性。建模 AR 误差的潜在收益约为 MSE 的 1–2\%，小于各折之间的波动，所以只报告检验结果，把 AR 误差的 GLS 留作扩展。
+
+\subsection{核岭回归}
+核岭回归在 RBF 核对应的（无穷维）特征空间里做 Ridge。由表示定理，解可以写成 $\hat f(x)=\sum_{i=1}^n\alpha_i k(x_i,x)$，其中
+\begin{equation}
+\bm\alpha=(K+\lambda I)^{-1}y,\qquad K_{ij}=\exp(-\gamma\|x_i-x_j\|^2).
+\end{equation}
+这是 Z5 随机傅里叶空间所近似的“精确版本”，需要求解 $n\times n$ 的线性方程组（$n\le1{,}250$，计算上没问题）。固定 $\gamma=0.02$（带宽约 5 个标准化单位，接近样本两两距离的中位数），改变 $\lambda$。
+
+\subsection{降维回归：PCR 与 PLS}
+两者都用 $k$ 个特征的线性组合做回归，$k$ 是复杂度参数，取 $\{1,2,3,5,8,14\}$。
+\begin{itemize}
+\item \textbf{主成分回归（PCR）}：取特征\textbf{方差}最大的 $k$ 个方向（PCA），选方向时不看 $y$。
+\item \textbf{偏最小二乘（PLS）}：依次取与 $y$ 的\textbf{协方差}最大的方向，$w_1=\arg\max_{\|w\|=1}\mathrm{Cov}(Xw,y)^2$，之后在残差上重复。
+\end{itemize}
+如果 $X$ 方差最大的方向不是预测波动率最有用的方向，PLS 应该用更少的成分就达到同样的精度。
+
+%=====================================================================
+\section{线性回归族：结果}
+
+\subsection{Ridge 在六个特征空间上}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{ridge_curves.png}
+\caption{Ridge：MSE 随 $\lambda$ 的变化。实线为验证，虚线为训练；左图对数纵轴，右图放大竞争区域。黑色点线为 HAR-OLS，灰色点线为随机游走。}\label{fig:ridge}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+空间 & 最佳 $\lambda$ & 训练 MSE & 验证 MSE & $R^2_{oos}$ & df($\lambda$) & 最小 $\lambda$ 时的验证 MSE\\\midrule
+Z0 原始 & 10 & 0.143 & \textbf{0.166} & 0.577 & 13.6 & 0.166\\
+Z1 二次多项式 & $10^2$ & 0.131 & 0.185 & 0.531 & 64.0 & 1.06\\
+Z2 三次多项式 & $10^3$ & 0.140 & 0.331 & 0.170 & 64.0 & 33.9\\
+Z3 PCA5→二次 & 10 & 0.142 & 0.177 & 0.544 & 19.7 & 0.177\\
+Z4 三次样条 & $10^3$ & 0.139 & 0.175 & 0.555 & 37.3 & 0.79\\
+Z5 随机傅里叶 & $10^3$ & 0.133 & 0.181 & 0.542 & 66.0 & 3.38\\
+\bottomrule
+\end{tabular}
+\caption{每个空间的最佳 $\lambda$，以及 $\lambda=0.1$ 时的验证 MSE（显示过拟合的严重程度）。}
+\end{table}
+
+\begin{itemize}
+\item \textbf{原始空间几乎不需要正则化。} $\lambda\le10^2$ 时曲线是平的：1{,}250 多个样本配 14 个特征，方差本来就小。只有 $\lambda\ge10^3$ 时训练和验证误差一起上升，这是\textbf{欠拟合}（偏差）。
+\item \textbf{所有非线性空间在小 $\lambda$ 时严重过拟合。} 训练 MSE 降到 0.04–0.12，验证 MSE 却爆炸（三次多项式达到 33.9）。虚线和实线之间的距离就是方差。增大 $\lambda$ 缩小这个差距，每条曲线在 $\lambda=10^2$–$10^3$ 附近形成 U 型最低点。
+\item \textbf{即使在最佳 $\lambda$，也没有一个非线性空间赢过原始线性模型。} 额外的灵活性降低了训练误差，但没有改善泛化：数据中的非线性相对于噪声很弱。
+\item \textbf{Z3 的问题不同：} 只有 20 维，基本不会过拟合；但先压缩到 5 个主成分丢掉了有用信息，在所有 $\lambda$ 下都比原始空间差。这是偏差问题，不是方差问题。
+\end{itemize}
+
+\subsection{为什么多项式会爆炸：逐折诊断}
+\begin{table}[H]\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+验证折（年份） & Z0 原始 & Z1 二次 & Z2 三次 & Z3 PCA→二次 & Z4 样条 & Z5 RFF\\\midrule
+1（1995–1999） & 0.150 & 0.177 & \textbf{0.446} & 0.194 & 0.162 & 0.160\\
+2（1999–2004） & 0.155 & 0.193 & 0.226 & 0.149 & 0.168 & 0.171\\
+3（2004–2009） & 0.130 & 0.151 & \textbf{0.556} & 0.139 & 0.141 & 0.175\\
+4（2009–2014） & 0.195 & 0.206 & 0.210 & 0.202 & 0.199 & 0.204\\
+5（2014–2018） & 0.199 & 0.197 & 0.217 & 0.201 & 0.203 & 0.193\\
+\bottomrule
+\end{tabular}
+\caption{各空间在最佳 $\lambda$ 下的逐折验证 MSE。}
+\end{table}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{cccccc}
+\toprule
+折 & 该折验证 MSE & 误差最大的周 & 该周平方误差 & 最极端的特征 & 相对训练集的 $z$ 值\\\midrule
+1 & 2.34 & 1997-10-31 & 362.9 & vrp & 13.9\\
+2 & 0.96 & 2002-07-26 & 46.0 & vrp & 6.6\\
+3 & 0.56 & 2008-10-17 & 71.2 & vrp & 22.7\\
+4 & 0.22 & 2009-08-21 & 3.0 & lrv\_hml & 1.6\\
+5 & 0.20 & 2015-11-20 & 2.5 & ret\_1w & 1.2\\
+\bottomrule
+\end{tabular}
+\caption{二次多项式、$\lambda=1$ 时每折误差最大的一周。}
+\end{table}
+
+\begin{keybox}[诊断：问题在外推，而不只是“参数太多”]
+爆炸几乎全部来自前三折中少数几周，那时某个特征远远超出训练时见过的范围，几乎都是方差风险溢价 vrp：1997 年 10 月小股灾（$z\approx14$）、2008 年 10 月（$z\approx23$）。线性模型对极端值只做线性外推；多项式把 $z=20$ 平方或立方，单单一周就贡献 70–360 的平方误差。第 4、5 折的训练集已经包含 2008 年，表现就正常了。这也解释了为什么非线性空间需要非常大的 $\lambda$：惩罚主要在压缩高次项的系数。
+\end{keybox}
+
+\paragraph{验证：先缩尾再展开。} 如果原因是外推，那么把每个特征截断在\textbf{训练折}的 1\%–99\% 分位数之间（只在训练折上拟合）再做多项式，应该能缓解爆炸。结果如下：
+
+\begin{table}[H]\centering\small
+\begin{tabular}{ccccc}
+\toprule
+$\lambda$ & Z1 二次 & Z1 + 缩尾 & Z2 三次 & Z2 + 缩尾\\\midrule
+0.1 & 1.058 & 0.428 & 33.90 & 4.844\\
+1 & 0.856 & 0.330 & 8.409 & 1.487\\
+10 & 0.353 & 0.220 & 1.981 & 0.538\\
+$10^2$ & 0.185 & \textbf{0.178} & 0.448 & 0.264\\
+$10^3$ & 0.188 & 0.185 & 0.331 & \textbf{0.193}\\
+$10^4$ & 0.254 & 0.258 & 0.341 & 0.209\\
+\bottomrule
+\end{tabular}
+\end{table}
+缩尾大幅减轻了小 $\lambda$ 下的爆炸，证实了外推的诊断；在最佳 $\lambda$ 下三次多项式从 0.331 改善到 0.193，二次从 0.185 到 0.178，但\textbf{仍然不如原始线性模型（0.166）}。缩尾只作为诊断，不计入正式模型数。
+
+\subsection{偏差–方差：统一的复杂度轴}
+\begin{figure}[H]\centering
+\includegraphics[width=0.78\linewidth]{ridge_eff_df.png}
+\caption{以有效自由度 $\mathrm{df}(\lambda)$ 为横轴的 Ridge 曲线。实线为验证，虚线为训练。}\label{fig:effdf}
+\end{figure}
+把横轴换成有效自由度后，偏差–方差权衡变成一张图：大多数空间的验证误差在 \textbf{df \ensuremath{\approx} 15–65} 之间最低；df 小于约 10 时欠拟合，大于约 90 时每个空间都明显过拟合（训练误差继续下降，验证误差上升）。三次多项式是例外：即使压缩到 df \ensuremath{\approx} 64，验证误差仍是 0.33，因为它的误差来自少数极端周的外推，而不是参数的总数。
+
+\subsection{Lasso 与 Elastic Net}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{lasso_enet.png}
+\caption{左：Lasso 和 Elastic Net 的验证 MSE；右：原始空间中的 Lasso 系数路径（开发集全样本拟合）。}\label{fig:lasso}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{llcccc}
+\toprule
+模型 & 空间 & 最佳 $\lambda$ & 验证 MSE & $R^2_{oos}$ & 非零系数\\\midrule
+Lasso & 原始 & 0.003 & 0.165 & 0.578 & 11 / 14\\
+Elastic Net & 原始 & 0.01 & 0.165 & 0.579 & 11 / 14\\
+Lasso & 样条 & 0.01 & 0.181 & 0.542 & 39 / 112\\
+Elastic Net & 样条 & 0.03 & 0.175 & 0.555 & 35 / 112\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item \textbf{原始空间}：Lasso 和 Elastic Net 与 Ridge 持平（0.165 对 0.166），同时去掉了 3 个特征。
+\item \textbf{特征重要性}：按 Lasso 路径上特征仍然非零的最大 $\lambda$ 排序，lvix 遥遥领先（$\lambda\approx0.32$），其次是 lrv\_4w（0.14），再是 lrv\_1w、ret\_4w、neg\_ret\_1w（0.09，杠杆效应），然后是风格因子波动。vrp 和 max\_abs\_ret 最后进入：它们和 VIX、lrv\_1w 高度冗余（vrp 本身就是这两者的函数）。收益类特征的系数为负，说明下跌之后波动上升。
+\item \textbf{样条空间}：稀疏惩罚比小 $\lambda$ 的 Ridge 好很多（可以关掉不稳定的基函数），但最好的结果仍不如原始线性模型。
+\end{itemize}
+
+\subsection{换损失函数}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{loss_variants.png}
+\caption{Ridge、Huber、LAD、FWLS-Ridge 的验证 MSE。横轴是各模型自己网格里从弱到强的惩罚，所以只比较形状和最低点。}\label{fig:loss}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\setlength{\tabcolsep}{4pt}\begin{tabular}{lccccc}
+\toprule
+模型 & 原始：最佳 $\lambda$ & 原始：验证 MSE & 原始：验证 MAE & 样条：最佳 $\lambda$ & 样条：验证 MSE\\\midrule
+Ridge & 10 & 0.166 & 0.317 & $10^3$ & 0.175\\
+Huber & $10^2$ & 0.165 & 0.316 & $10^3$ & 0.184\\
+LAD（中位数） & 0.01 & \textbf{0.164} & \textbf{0.315} & 0.03 & 0.178\\
+FWLS-Ridge & $10^2$ & 0.166 & 0.317 & $10^3$ & 0.172\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item \textbf{原始空间}：三种变体与 Ridge 的差距都在 0.002 以内，比各折之间的标准差（约 0.03）小一个数量级，没有实际意义。这和第 3 节的诊断一致：取对数后残差既不太厚尾，也没有明显异方差，稳健损失和加权没什么可纠正的。
+\item \textbf{样条空间}：稳健损失\textbf{不能}解决外推问题，小 $\lambda$ 时 Huber 和 LAD 照样爆炸。因为问题出在验证周的\textbf{特征}，而不是训练集里\textbf{目标}的离群值。只有强惩罚才能救回来。
+\item LAD 估计的是条件中位数。$\log RV$ 的残差略微右偏，所以 LAD 的预测比均值稍低（样本外平均残差约 $+0.07$），MSE 略吃亏，但 MAE 最好。
+\end{itemize}
+
+\subsection{核岭回归与随机傅里叶近似}
+\begin{figure}[H]\centering
+\begin{minipage}{0.55\linewidth}\centering
+\includegraphics[width=\linewidth]{kernel_ridge.png}
+\end{minipage}\hfill
+\begin{minipage}{0.42\linewidth}\small
+\begin{tabular}{cccc}
+\toprule
+$\lambda$ & 训练 MSE & 验证 MSE & $R^2_{oos}$\\\midrule
+$10^{-3}$ & 0.054 & 0.422 & $-0.03$\\
+$10^{-2}$ & 0.087 & 0.242 & 0.39\\
+$10^{-1}$ & 0.117 & 0.184 & 0.53\\
+1 & 0.143 & \textbf{0.178} & 0.54\\
+10 & 0.185 & 0.220 & 0.44\\
+$10^{2}$ & 0.505 & 0.494 & $-0.28$\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{精确的 RBF 核岭回归与 500 维随机傅里叶近似。}\label{fig:krr}
+\end{figure}
+核岭回归呈现教科书式的 U 型：$\lambda=10^{-3}$ 时训练 0.05、验证 0.42（过拟合）；$\lambda=1$ 时最优（0.178）；$\lambda=10^2$ 时训练和验证都约 0.5（欠拟合，预测缩成常数）。最佳成绩与随机傅里叶近似几乎相同（0.178 对 0.181），说明 500 个随机特征足以表示这个核；但两者都没有超过原始线性模型。
+
+\subsection{PCR 与 PLS}
+\begin{figure}[H]\centering
+\begin{minipage}{0.55\linewidth}\centering
+\includegraphics[width=\linewidth]{pcr_pls.png}
+\end{minipage}\hfill
+\begin{minipage}{0.42\linewidth}\small
+\begin{tabular}{ccc}
+\toprule
+$k$ & PCR 验证 & PLS 验证\\\midrule
+1 & 0.180 & \textbf{0.172}\\
+2 & 0.176 & 0.169\\
+3 & 0.174 & 0.171\\
+5 & 0.171 & 0.167\\
+8 & 0.173 & 0.167\\
+14 & 0.166 & 0.166\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{PCR 与 PLS 的验证 MSE 随成分数 $k$ 的变化。}\label{fig:pls}
+\end{figure}
+PLS 用更少的成分达到同样的误差（1 个 PLS 成分 0.172，1 个主成分 0.180），因为它按与目标的协方差选方向。两者在 $k=14$ 时都退化为普通 OLS（0.166），都没有超过它：只有 14 个特征、1{,}250 多个样本时，降维去掉的方差不足以抵消它带来的偏差。
+
+\subsection{扩展：用分位数回归预测上尾}
+风险管理常常更关心“下周最坏会怎样”而不是平均值。分位数回归 $\tau=0.9$ 给出一个“下周 $\log RV$ 只有 10\% 概率超过”的预测。我们检查验证集上的\textbf{覆盖率}：实际值超过预测分位数的比例应接近 10\%。
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lccc}
+\toprule
+空间 & $\lambda$ & 验证 pinball 损失 & 超出比例（目标 10\%）\\\midrule
+原始 & $10^{-2}$ & 0.070 & 14.7\%\\
+样条 & $10^{-2}$ & 0.077 & 19.0\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+线性 90\% 分位数在约 15\% 的验证周被超出，样条更差（19–32\%）。上尾主要在前几折被低估：这几折用平静的 1990 年代初训练，再在 1997–2002 年验证。\textbf{尾部是非平稳的}，用平静时期训练的模型会把分位数设得太低。这是报告中值得写的局限：点预测不错，但用短历史做的尾部预测不可靠。
+
+\subsection{线性回归族小结}
+\begin{figure}[H]\centering
+\includegraphics[width=0.78\linewidth]{linear_summary.png}
+\caption{每种方法的最佳配置，误差线为各折的标准误。}\label{fig:linsum}
+\end{figure}
+排名前八的方法\textbf{全部}在原始特征空间，彼此相差不到 0.003（LAD 0.164 到 PLS 0.166），而且都比 HAR-OLS 好约 17\%。所有非线性特征映射（多项式、样条、随机傅里叶、RBF 核）在充分正则化后都更差。相对 HAR 的改进来自\textbf{增加信息}（VIX、近期收益、风格因子波动），而不是\textbf{增加曲率}。被选中的 LAD（$\lambda=0.01$，原始空间）领先的幅度远小于各折之间的噪声，任何一个原始空间的线性模型都同样站得住，其中 Ridge（$\lambda=10$）最简单。
+
+%=====================================================================
+\section{树模型：方法}
+本节按照 MATH-GA 2711 第 10 讲（\emph{Beyond Linearity II: Trees, Random Forests, Gradient Boosting and Interpretability}）的框架，比较单棵回归树、随机森林和梯度提升三种树模型。
+
+\begin{keybox}[课程合规]
+树模型不在 CS-UY 4563 的课程模型列表里，也不在 11 月 8 日获批的方法清单中，\textbf{需要另行向 Sellie 教授申请}。获批之前，KNN（第 7.6 节）仍作为课程认可的第三个模型保留在 notebook 中，所以即使申请没有通过也不会丢分。
+\end{keybox}
+
+\subsection{回归树（CART）}
+一棵树是区域指示函数的加权和：
+\begin{equation}
+f(x)=\sum_{m=1}^{M}c_m\,\mathbf 1\{x\in R_m\},\qquad c_m=\operatorname{mean}\{y_i:x_i\in R_m\}.
+\end{equation}
+树用贪心法生长：在每个节点上，选择使两侧平方误差之和最小的特征 $j$ 和切分点 $s$，
+\begin{equation}
+\min_{j,s}\Big[\sum_{x_i\in R_1(j,s)}(y_i-\bar y_{R_1})^2+\sum_{x_i\in R_2(j,s)}(y_i-\bar y_{R_2})^2\Big],
+\end{equation}
+然后用\textbf{代价复杂度剪枝}：在完整树的所有子树 $T$ 中最小化 $\sum_m\sum_{x_i\in R_m}(y_i-c_m)^2+\alpha|T|$。剪枝参数 $\alpha$（\texttt{ccp\_alpha}）就是正则化旋钮：$\alpha=0$ 是完全长成的树（每个叶子一个样本），$\alpha$ 越大树越小。网格为 $\alpha\in\{0,10^{-4},3\!\times\!10^{-4},10^{-3},3\!\times\!10^{-3},10^{-2}\}$。
+
+\subsection{随机森林}
+Bagging 在 $B$ 个自助样本上各长一棵树再取平均。若 $B$ 个估计量同分布、方差为 $\sigma^2$、两两相关系数为 $\rho$，则平均值的方差为
+\begin{equation}
+\rho\sigma^2+\frac{1-\rho}{B}\sigma^2 .
+\end{equation}
+增大 $B$ 能消掉第二项；第一项只有在树之间\textbf{去相关}时才会下降。随机森林的做法是：每次切分只在随机抽出的 $m$ 个特征（共 $p$ 个）中挑选。第 10 讲称 $m$ 为“唯一真正重要的参数”，所以把它作为正则化旋钮：\texttt{max\_features} $\in\{0.07,0.15,0.25,0.33,0.6,1.0\}\times p$。$m=p$ 就是普通 bagging，$m\approx p/3$ 是回归的默认值。固定 $B=300$，最小叶子样本数 5。
+
+\subsection{梯度提升}
+前向分步加法模型 $f_M(x)=f_0+\nu\sum_{m=1}^{M}h_m(x)$：每棵小树 $h_m$ 拟合\textbf{伪残差}
+\begin{equation}
+r_{im}=-\left.\frac{\partial L(y_i,f)}{\partial f}\right|_{f=f_{m-1}(x_i)},
+\end{equation}
+也就是函数空间里的梯度下降。平方损失下伪残差就是普通残差，所以提升就是反复拟合残差。第 10 讲列出四种正则化手段：收缩 $\nu$、子抽样、树的大小、早停。主网格固定 $\nu=0.05$、深度 3、子抽样 0.8，以\textbf{树的数量} $M\in\{10,25,50,100,250,500\}$ 为旋钮（即早停）：$M$ 太小欠拟合，太大过拟合。
+
+\subsection{树模型的特征变换}
+树对单个特征的单调变换不变（取对数、标准化、样条都不改变切分结果），而且本身就能建模交互。所以有意义的变换必须改变单次轴对齐切分能表达的东西：
+
+\begin{table}[H]\centering\small
+\begin{tabular}{p{3.2cm}p{6cm}p{5.8cm}}
+\toprule
+空间 & 映射 & 用意\\\midrule
+T0 原始 & 14 个原始特征 & 基线\\
+T1 PCA 旋转 & 标准化特征的全部 14 个主成分 & 在去相关的方向上做轴对齐切分（rotation forest 的思想）\\
+T2 + 线性指数 & 原始特征再加一列：在训练折上拟合的 Ridge 预测值 & 树要用很多次切分才能近似一条光滑的线性趋势（阶梯），给它一列线性指数，一次切分就能完成这项工作\\
+T3 + 状态距离 & 原始特征再加上到 10 个 K-means 中心的距离 & 直接提供“这一周处于哪种市场状态”的信号\\
+\bottomrule
+\end{tabular}
+\end{table}
+T2 中的 Ridge 和 T3 中的 K-means 都是 Pipeline 的一步，只在每折的训练部分拟合，验证信息不会泄露进去。三种模型 × 四种空间 × 六个取值，共 72 个树模型。
+
+%=====================================================================
+\section{树模型：结果}
+
+\subsection{三种树模型的偏差–方差曲线}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{tree_curves.png}
+\caption{左：单棵回归树随剪枝参数 $\alpha$ 的变化；中：随机森林随 $m/p$ 的变化；右：梯度提升随树数量 $M$ 的变化。实线为验证，虚线为训练。}\label{fig:trees}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lccc}
+\toprule
+空间 & 回归树 & 随机森林 & 梯度提升\\\midrule
+T0 原始 & 0.212（$\alpha=3\!\times\!10^{-3}$） & 0.174（$m=0.25p$） & 0.186（$M=50$）\\
+T1 PCA 旋转 & 0.211 & 0.188 & 0.190\\
+T2 + 线性指数 & \textbf{0.190} & \textbf{0.172}（$m=0.25p$） & \textbf{0.181}（$M=50$）\\
+T3 + 状态距离 & 0.218 & 0.176 & 0.184\\
+\bottomrule
+\end{tabular}
+\caption{每个模型在每个空间中的最佳验证 MSE。对照：最佳线性模型 0.164，HAR-OLS 0.200，KNN 0.188。}
+\end{table}
+
+\begin{itemize}
+\item \textbf{单棵回归树}：完全长成的树（$\alpha=0$）训练误差为 0，验证 MSE 约 0.35，比随机游走还差：纯方差。剪枝用偏差换方差，$\alpha=3\times10^{-3}$ 时最好（约 0.19–0.22，几十个叶子），$\alpha=10^{-2}$ 时树太粗，误差又回升。单棵树很不稳定，只是勉强超过 HAR。
+\item \textbf{随机森林}：300 棵树取平均消除了大部分方差，虽然每棵树都很深，所有空间都落在 0.17–0.19。$m$ 在 $0.25p$ 到 $p$（bagging）之间曲线很平，最低点约在 $m\approx p/4$：去相关项 $\rho\sigma^2$ 有一点帮助，但 $m$ 太小（$0.07p$，每次只看一个特征）会被迫在弱特征上切分，增加偏差。森林的训练误差（约 0.07）不能用来判断过拟合，因为它平均的每棵树都记住了自己的自助样本。
+\item \textbf{梯度提升}：典型的早停曲线。$\nu=0.05$、$M=10$ 时模型接近常数（高偏差）；验证误差在 $M\approx50$–$100$ 时最低，之后训练误差继续趋向 0，验证误差上升（过拟合）。
+\item \textbf{特征变换}：\textbf{线性指数（T2）对三种模型都有帮助}：一条光滑的线性趋势要用很多次切分才能近似，多一列就省掉了这个负担。\textbf{PCA 旋转（T1）明显损害随机森林}（0.188 对 0.174）：旋转把 VIX 和 RV 滞后这些强特征混进每一个主成分，随机特征子集就失去了意义。状态距离（T3）影响不大。
+\item \textbf{排名}：最好的树模型（随机森林 + 线性指数，0.172）超过 HAR-OLS（0.200）和 KNN（0.188），但不如线性模型（0.164–0.166）。
+\end{itemize}
+
+\subsection{梯度提升的其他正则化手段与“从线性模型出发提升”}
+\begin{figure}[H]\centering
+\includegraphics[width=0.78\linewidth]{gbm_variants.png}
+\caption{梯度提升：树的深度、Huber 损失，以及以 Ridge 为起点 $f_0$ 的提升。$M=0$ 画在 5 处，表示只有 Ridge。}\label{fig:gbm}
+\end{figure}
+\begin{itemize}
+\item \textbf{树的大小}：树桩（深度 1，相当于可加模型）需要约 250 棵树才达到 0.181；深度 5 很快过拟合（最好 0.192）。深度 2–3 最合适，但都不如线性模型。
+\item \textbf{Huber 损失}（伪残差被截断）比平方损失略好（0.180 对 0.186），与 $\log RV$ 尾部较轻的诊断一致。
+\item \textbf{以 Ridge 为起点提升}是信息量最大的实验：令 $f_0$ 为 Ridge，加 10 棵树几乎不变（0.1659 对 0.1658），之后每多一棵树验证误差都\textbf{上升}（50 棵 0.170，250 棵 0.184）。树在拟合线性模型残差里的噪声。这直接说明：\textbf{线性模型之后，已经没有可利用的非线性结构}。这和第 5 节特征映射实验从另一个方向得出的结论一致。
+\end{itemize}
+
+\subsection{袋外误差与 walk-forward 验证}
+随机森林自带一个误差估计：每棵树约有 37\% 的样本没被抽到（袋外样本），只用这些树预测这些样本，得到袋外（OOB）误差。它假设样本可交换。
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lc}
+\toprule
+误差估计（随机森林，T2，$m=0.25p$） & MSE\\\midrule
+OOB，全部开发集周（1990–2018） & 0.156\\
+OOB，与 walk-forward 相同的周（1995–2018） & 0.153\\
+Walk-forward 验证（1995–2018） & \textbf{0.172}\\
+\bottomrule
+\end{tabular}
+\end{table}
+OOB 估计比同一批周上的 walk-forward 验证乐观约 10\%。周度波动率高度持续，一个 OOB 周的“邻居”（同一波动状态的相邻周）几乎都在自助样本里，预测它有一部分是内插。Walk-forward 只预测未来，这才是我们真正关心的问题。这就是 MATH-GA 2711 第 6 讲中相依数据的泄露问题，只不过这次是通过随机森林看到的。
+
+\subsection{树模型用了什么：MDI、置换重要性与偏依赖}
+\begin{itemize}
+\item \textbf{不纯度下降（MDI）}：在森林中，按每个特征的切分带来的平方误差下降总量计算。计算便宜，但基于训练数据，并且偏向可切分点多的连续特征。
+\item \textbf{置换重要性}：把某个特征在\textbf{验证集}上打乱后，验证 MSE 增加多少。这里在 1990–2014 年（前四折的训练数据）上拟合，在最后一折（2014–2018）上置换，重复 10 次。
+\item \textbf{偏依赖}：把一个特征在网格上变化、其他特征保持观测值时的平均预测。树的偏依赖是阶梯函数，并且\textbf{在训练范围之外是平的}：树无法外推。
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{tree_importance.png}
+\caption{左：MDI；中：验证集上的置换重要性（误差线为 10 次重复的标准差）；右：随机森林与 Ridge 对 VIX 的偏依赖，红色阴影为训练范围之外。}\label{fig:imp}
+\end{figure}
+\begin{itemize}
+\item \textbf{两种指标在顶部一致}：lvix 遥遥领先，其次是 HAR 滞后（lrv\_4w、lrv\_12w、lrv\_1w）和近期收益，与第 5.4 节 Lasso 路径的排序相同。
+\item \textbf{在底部不一致}：MDI 给五个风格因子波动和 vrp 合计约 20\% 的重要性，但它们的置换重要性与 0 无法区分（有两个是负的）。MDI 奖励切分点多的连续特征，即使这些切分无法泛化；验证集上的置换重要性不会。MDI 不能单独使用。
+\item \textbf{对 VIX 的偏依赖}暴露了树的关键局限：森林的预测是阶梯函数，超出训练中见过的 VIX 范围后就\textbf{变平}，而线性模型继续上升。树永远不可能预测出比训练时最大叶子均值更大的值，危机中恰好发生了这件事（第 8.2 节）。
+\end{itemize}
+
+\subsection{预测组合}
+第 10 讲第 6 节建议在折外预测上组合预测。最简单、不拟合任何权重（因此没有泄露）的做法，是把选定的线性模型和最好的树模型等权平均。
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lc}
+\toprule
+预测（1995–2018 折外） & MSE\\\midrule
+线性：LAD，原始 & \textbf{0.1639}\\
+树：随机森林，T2 & 0.1715\\
+等权平均（不拟合权重） & 0.1643\\
+Bates–Granger 权重（线性 0.71，样本内，仅供参考） & 0.1633\\
+\bottomrule
+\end{tabular}
+\end{table}
+两个模型折外误差的相关系数为 0.96，所以平均几乎没有收益：等权组合（0.1643）基本等于线性模型（0.1639），即使用样本内估计的最优权重也只改善 0.0006。随机森林并没有找到线性模型漏掉的信息。
+
+\subsection{KNN：课程认可的备选模型}
+在树模型获批之前，KNN 保留为第三个模型。KNN 用训练集中最近的 $k$ 个样本的目标均值作为预测，$k$ 控制复杂度，网格为 $k\in\{1,5,15,40,80,160\}$，四种空间为原始、PCA 90\%、K-means 距离、核心 5 特征→二次→PCA。
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.72\linewidth]{knn_curves.png}
+\caption{KNN：MSE 随 $k$ 的变化（横轴反向，越往右越复杂）。}\label{fig:knn}
+\end{figure}
+$k=1$ 完全记住训练集（验证 0.31–0.33，纯方差），四个空间都在 $k=15$ 时最好。最佳为 K-means 距离空间，0.188；EdStem 规定的基线（原始、$k=5$）为 0.217。KNN 与树模型有相同的缺陷：预测是训练目标的平均，无法外推。
+
+%=====================================================================
+\section{模型选择与残差分析}
+
+\subsection{选定的模型（只看验证集）}
+\begin{table}[H]\centering\small
+\begin{tabular}{lccccc}
+\toprule
+模型 & 训练 MSE & 验证 MSE & 各折标准差 & $R^2_{oos}$ & 验证 MAE\\\midrule
+随机游走 & 0.270 & 0.286 & 0.065 & 0.264 & 0.417\\
+HAR-OLS & 0.173 & 0.200 & 0.051 & 0.485 & 0.346\\
+\textbf{LAD（中位数），原始，$\lambda=0.01$} & 0.144 & \textbf{0.164} & 0.032 & \textbf{0.581} & \textbf{0.315}\\
+\textbf{随机森林，T2 + 线性指数，$m=0.25p$} & 0.075 & 0.172 & 0.025 & 0.561 & 0.324\\
+KNN（备选），K-means 距离，$k=15$ & 0.142 & 0.188 & 0.022 & 0.521 & 0.337\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{模型在哪里失败}
+下面的残差都来自 walk-forward：每一周的预测都出自只用更早数据训练的模型，所以它们是真实的样本外误差，而且没有动用测试集。
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{residuals_oof.png}
+\caption{上：样本外预测与实际 $\log RV$；中：13 周滚动平均残差（正值表示低估了波动），红色阴影为压力时期；下：按 VIX 五分位分组的 MSE。}\label{fig:resid}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lccccl}
+\toprule
+预测所在周 $t$ & 实际 RV$_{t+1}$ & 线性预测 & 线性残差 & 森林残差 & 事件\\\midrule
+1997-10-24 & 0.568 & 0.135 & $+1.44$ & $+1.56$ & 10 月 27 日小股灾\\
+2007-02-23 & 0.259 & 0.063 & $+1.42$ & $+1.35$ & 2 月 27 日全球股市急跌\\
+2018-02-02 & 0.417 & 0.115 & $+1.29$ & $+1.25$ & 2 月 5 日“Volmageddon”\\
+2015-11-20 & 0.019 & 0.104 & $-1.71$ & $-1.53$ & 感恩节周，交易清淡\\
+2010-12-24 & 0.017 & 0.091 & $-1.67$ & $-1.80$ & 圣诞–新年周\\
+2009-08-21 & 0.029 & 0.152 & $-1.67$ & $-1.78$ & 危机后波动快速回落\\
+\bottomrule
+\end{tabular}
+\caption{选定线性模型误差最大的几周（残差在 $\log RV$ 尺度上）。}
+\end{table}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lccccc}
+\toprule
+ & VIX Q1 & Q2 & Q3 & Q4 & Q5（最高）\\\midrule
+线性 & 0.181 & 0.165 & 0.180 & 0.144 & \textbf{0.149}\\
+随机森林 & 0.186 & 0.161 & 0.185 & 0.145 & 0.180\\
+KNN & 0.187 & 0.176 & 0.185 & 0.163 & 0.229\\
+HAR-OLS & 0.196 & 0.218 & 0.204 & 0.180 & 0.205\\
+\bottomrule
+\end{tabular}
+\caption{按 VIX 五分位分组的折外 MSE。}
+\end{table}
+
+\begin{itemize}
+\item \textbf{突然的波动飙升被低估，平静的假期周被高估。} 最大误差来自突发冲击（实际 RV 是预测的 3.5–4 倍）和异常平静的假期周。线性模型和随机森林在同样的周犯同样的错：这些冲击从历史数据中不可预测，模型只能在冲击\textbf{之后}反应。
+\item \textbf{状态依赖是两类模型最清楚的差别。} 在 VIX 较低的四个五分位上，线性模型和随机森林几乎一样；但在 \textbf{VIX 最高的五分位}，森林（0.180）和 KNN（0.229）明显变差，线性模型反而最好（0.149）。在 2008 年 9 月至 2009 年 3 月差距最大：MSE 线性 0.15，随机森林 0.30，KNN 0.48，HAR 0.26。危机期间森林的最高预测是 $\log RV\approx-0.95$（RV 约 39\%），而实际峰值约为 0.06（RV 约 106\%），线性模型达到 0.08。树和 KNN 的预测都是训练目标的平均，第 3 折只见过 1990–2004 年的数据，所以\textbf{无法外推}；线性模型可以（见第 7.4 节的偏依赖图）。
+\item \textbf{危机后的持续正偏：} 冲击之后，两个模型都会连续几周低估波动，说明它们低估了高波动的持续时间。可以考虑加入更长记忆的特征或状态指标。
+\end{itemize}
+
+%=====================================================================
+\section{讨论与下一步}
+
+\subsection{对报告 Section E–F 的要点}
+\begin{enumerate}
+\item \textbf{最佳模型}：原始空间的线性回归族，验证 MSE 约 0.164–0.166，$R^2_{oos}\approx0.58$；最佳树模型（随机森林 + 线性指数）0.172；梯度提升 0.181；剪枝后的单棵树 0.190；KNN（备选）0.188；HAR-OLS 0.200；随机游走 0.286。
+\item \textbf{非线性模型没有赢过线性模型，三个方向的证据一致。} (a) 给线性模型加非线性特征映射（多项式、样条、随机傅里叶、RBF 核），正则化后差 5–13\%；(b) 能自动发现非线性和交互的树集成差约 5\%；(c) 在 Ridge 之上提升树，每多一棵树都更差。\textbf{这里几乎没有非线性可找}：有用的结构在 $\log$ 波动率上是线性的，相对 HAR 的改进来自增加信息（VIX、收益），而不是增加曲率。
+\item \textbf{两个方向的外推都会失败。} 多项式外推过度（极端的 vrp 值，$z$ 最高 23，让预测爆炸）；树和 KNN 完全不能外推（预测被训练样本的平均值封顶，2008 年峰值被严重低估）。线性模型介于两者之间，所以在危机中最好。
+\item \textbf{偏差–方差}：Ridge 的验证误差在 df \ensuremath{\approx} 15–65 时最低（三次多项式除外）；单棵树要剪到几十个叶子；随机森林靠平均消除大部分方差；梯度提升需要在约 50–100 棵树时早停。
+\item \textbf{换损失或惩罚（Huber、LAD、FWLS、Lasso、Elastic Net、PLS）都与 Ridge 打平}，差距在各折噪声之内，与诊断一致：$\log RV$ 的残差接近正态且同方差。
+\item \textbf{验证设计很重要}：随机森林的 OOB 误差比 walk-forward 乐观约 10\%，因为相邻周并不独立。MDI 高估弱的连续特征，验证集上的置换重要性不会。
+\end{enumerate}
+
+\subsection{局限}
+\begin{itemize}
+\item 冲击本身无法从历史价格中预测，这是所有模型共同的误差下限。
+\item 90\% 分位数的覆盖率不足，尾部预测依赖于训练期是否包含过危机。
+\item 周度 RV 只用约 5 个日收益计算，目标本身噪声很大，限制了可达到的 $R^2$。改用未来 4 周的 RV 可以降低噪声，但目标会重叠，交叉验证的 gap 需要设为 4。
+\item 树模型尚需 Sellie 教授批准；数据目前截至 2026 年 8 月底，最终运行前应重新下载。
+\end{itemize}
+
+\subsection{下一步}
+\begin{itemize}
+\item 申请树模型的批准；获批后以随机森林作为第三个模型，否则使用 KNN。
+\item 与 MLP 的结果合并成一张总表，选定三类模型的最终配置。
+\item 打开测试集（2019 年至今，含 COVID），对选定模型\textbf{只评估一次}。树模型和 KNN 在 2020 年 3 月能否预测出那么高的波动，是最值得关注的问题。
+\item 可选扩展：AR 误差的 GLS；加入状态指标（如 VIX 期限结构）；用 4 周目标重复主要实验。
+\end{itemize}
+
+\appendix
+\section{模型清单与超参数网格}
+\begin{table}[H]\centering\small
+\begin{tabular}{llll}
+\toprule
+模型 & 特征空间 & 超参数 & 取值\\\midrule
+Ridge & Z0–Z5（6 种） & $\lambda$ & $10^{-1},1,10,10^2,10^3,10^4$\\
+Lasso, Elastic Net ($\rho=0.5$) & Z0, Z4 & $\lambda$ & $10^{-4},10^{-3},3\!\times\!10^{-3},10^{-2},3\!\times\!10^{-2},10^{-1}$\\
+Huber ($\epsilon=1.35$) & Z0, Z4 & $\lambda$ & $10^{-4},10^{-2},1,10,10^2,10^3$\\
+LAD（分位数 0.5） & Z0, Z4 & $\lambda$ & $10^{-5},10^{-4},10^{-3},3\!\times\!10^{-3},10^{-2},3\!\times\!10^{-2}$\\
+FWLS-Ridge & Z0, Z4 & $\lambda$ & 同 Ridge\\
+核岭回归（RBF, $\gamma=0.02$） & — & $\lambda$ & $10^{-3},10^{-2},10^{-1},1,10,10^2$\\
+PCR, PLS & Z0 & 成分数 $k$ & 1, 2, 3, 5, 8, 14\\
+回归树 & T0–T3（4 种） & $\alpha$（剪枝） & $0,10^{-4},3\!\times\!10^{-4},10^{-3},3\!\times\!10^{-3},10^{-2}$\\
+随机森林（$B=300$） & T0–T3 & $m/p$ & 0.07, 0.15, 0.25, 0.33, 0.6, 1.0\\
+梯度提升（$\nu=0.05$，深度 3） & T0–T3 & 树数量 $M$ & 10, 25, 50, 100, 250, 500\\
+KNN（备选） & 4 种 & $k$ & 1, 5, 15, 40, 80, 160\\
+\midrule
+\multicolumn{4}{l}{计入的模型数：线性回归族 114 个，树模型 72 个，KNN（备选）24 个。}\\
+\multicolumn{4}{l}{另有 30 个梯度提升扩展实验和 12 个缩尾诊断模型不计入。}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{课程合规说明。} 线性回归的课外方法（WLS/GLS、Huber、LAD/分位数回归、Lasso/Elastic Net、样条与随机傅里叶特征、核岭回归、PCA 与 PLS）已于 2026 年 11 月 8 日获 Sellie 教授邮件批准；树模型尚待批准。代码在 AI 助手辅助下起草，由作者审阅和运行。全部结果可由 \texttt{notebooks/linear\_trees.ipynb} 复现，运行约 3 分钟。
+
+\end{document}

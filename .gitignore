@@ -8,3 +8,8 @@ data/raw/*.csv
 data/raw/*.zip
 !data/raw/.gitkeep
 report/report.pdf
+# LaTeX build files
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
