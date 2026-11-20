@@ -1,7 +1,9 @@
 # Linear regression family & tree-based methods (Xi Lu)
 
-`linear_trees.ipynb` — executed notebook, outputs visible. Run from `notebooks/`; it reads `data/raw/`
-and writes `data/processed/weekly.csv`, `results/` and `figures/`. Runtime ≈ 3 min
+`linear_trees.ipynb` — executed notebook, outputs visible. Run from `notebooks/`. It reads the raw daily files in
+`data/raw/` (produced by `scripts/build_dataset.py`, not tracked in git — see `data/MANIFEST.json`) and writes
+`results/` and `figures/`. It rebuilds its own weekly feature table (`results/weekly_features_linear_trees.csv`)
+and does **not** touch the shared `data/processed/weekly.csv`; the shared columns are identical. Runtime ≈ 3 min
 (numpy, pandas, scipy, scikit-learn ≥ 1.3, matplotlib, joblib).
 
 * Sections 2–4: data pipeline, leakage checks, walk-forward CV (`TimeSeriesSplit(5, gap=1)` on 1990–2018) and
@@ -17,5 +19,5 @@ Results: `results/linear_tree_knn_cv_results.csv` (all configurations, train/val
 `results/oof_predictions.csv` (walk-forward predictions of the selected models).
 Chinese methods/results review: `report/linear_trees_review_zh.pdf`.
 
-Data note: raw files are the Aug/Sep 2026 downloads (French data to 2026-08-31, VIX to 2026-09-22);
-replace with fresh downloads before the final run.
+Data note: the committed outputs were produced from the Aug/Sep 2026 raw downloads (French data to 2026-08-31);
+re-run after `scripts/build_dataset.py` refreshes `data/raw/` to pick up the latest sample.
