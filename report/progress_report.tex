@@ -1,7 +1,7 @@
 % Mid-project progress report (~2 pages). Build: tectonic progress_report.tex
-\documentclass[10pt]{article}
-\usepackage[margin=0.9in]{geometry}
-\usepackage{amsmath,graphicx,booktabs,hyperref,caption}
+\documentclass[9pt]{extarticle}
+\usepackage[margin=0.6in]{geometry}
+\usepackage{amsmath,graphicx,booktabs,hyperref,caption}\usepackage[compact]{titlesec}\captionsetup{font=small,skip=2pt}
 \graphicspath{{../figures/}}
 \setlength{\parskip}{3pt}\setlength{\parindent}{0pt}
 \title{\vspace{-1.5em}Forecasting Weekly Realised Volatility of the US Equity Market\\\large Mid-Project Progress Report}
@@ -18,6 +18,8 @@ We chose volatility rather than returns because returns are close to unpredictab
 \textbf{Data.} Daily Fama--French 5 factors and momentum (Ken French library), the VIX, and two macro spreads (FRED: T10Y3M term spread, BAA10Y credit spread), aggregated to 1,893 weeks from 1990-03 to 2026-09. We built 16 features from week $t$ only: HAR terms (log RV over 1, 4, 12 weeks), log VIX, the variance risk premium, 1- and 4-week returns, the negative part of the weekly return, the largest daily move, log RV of the five factor portfolios, and the two spreads. An automated check asserts that the target never leaks into a feature. 1990--2018 is used for training and validation; 2019 onward is a held-out test set that we have not touched yet. The plan has not changed since we picked the dataset.
 
 \section{What we found in the data}
+\begin{center}\includegraphics[width=\linewidth]{eda_target.png}
+\captionof{figure}{Left: log RV over time (grey = untouched test period). Middle: RV in levels is right-skewed. Right: QQ plot of log RV is close to normal.}\end{center}
 \begin{minipage}[t]{0.5\textwidth}\vspace{0pt}
 \includegraphics[width=\linewidth]{eda_corr.png}
 \captionof{figure}{Feature correlations, training period.}
@@ -55,6 +57,12 @@ KNN & $k=15$ & 0.143 & 0.199 & 0.49 \\
 \bottomrule
 \end{tabular}
 \end{center}
+
+\begin{center}\includegraphics[width=\linewidth]{ridge_curves.png}
+\captionof{figure}{Ridge train (dashed) and validation (solid) MSE vs $\lambda$ over six feature spaces. Richer spaces (polynomials, splines) need $\lambda\ge 100$ and still do not beat raw features.}\end{center}
+\begin{center}\begin{minipage}{0.69\linewidth}\includegraphics[width=\linewidth]{tree_curves.png}\end{minipage}\hfill
+\begin{minipage}{0.3\linewidth}\includegraphics[width=\linewidth]{knn_curves.png}\end{minipage}
+\captionof{figure}{Trees, random forest, gradient boosting and KNN: training MSE keeps falling with complexity while validation MSE bottoms out near 0.17--0.19, above Ridge (0.166).}\end{center}
 
 \textbf{Reflection.}
 (1) Adding VIX and the other features to HAR cuts validation MSE by about 17\% (0.200 $\to$ 0.166); the gain comes mostly from log VIX.
