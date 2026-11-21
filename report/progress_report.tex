@@ -1,0 +1,80 @@
+% Mid-project progress report (~2 pages). Build: tectonic progress_report.tex
+\documentclass[10pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath,graphicx,booktabs,hyperref,caption}
+\graphicspath{{../figures/}}
+\setlength{\parskip}{3pt}\setlength{\parindent}{0pt}
+\title{\vspace{-1.5em}Forecasting Weekly Realised Volatility of the US Equity Market\\\large Mid-Project Progress Report}
+\author{Steven Li \and Xi Lu}
+\date{CS-UY 4563, Fall 2026}
+\begin{document}
+\maketitle\vspace{-1.5em}
+
+\section{Problem and data}
+We predict next week's log realised volatility of the US stock market, $y_t=\log RV_{t+1}$ with
+$RV_{t+1}=\sqrt{252/n\sum_d r_d^2}$ over the $n$ trading days of week $t+1$, using only information available at the close of week $t$. This is a regression task.
+We chose volatility rather than returns because returns are close to unpredictable at weekly horizons, while volatility clusters: a calm week tends to follow a calm week, so there is real signal for a model to learn, and the forecast is directly useful for risk management and option pricing.
+
+\textbf{Data.} Daily Fama--French 5 factors and momentum (Ken French library), the VIX, and two macro spreads (FRED: T10Y3M term spread, BAA10Y credit spread), aggregated to 1,893 weeks from 1990-03 to 2026-09. We built 16 features from week $t$ only: HAR terms (log RV over 1, 4, 12 weeks), log VIX, the variance risk premium, 1- and 4-week returns, the negative part of the weekly return, the largest daily move, log RV of the five factor portfolios, and the two spreads. An automated check asserts that the target never leaks into a feature. 1990--2018 is used for training and validation; 2019 onward is a held-out test set that we have not touched yet. The plan has not changed since we picked the dataset.
+
+\section{What we found in the data}
+\begin{minipage}[t]{0.5\textwidth}\vspace{0pt}
+\includegraphics[width=\linewidth]{eda_corr.png}
+\captionof{figure}{Feature correlations, training period.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\textwidth}\vspace{0pt}
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{RV is right-skewed; log RV is close to normal} (skew $\approx 0.2$). $\Rightarrow$ we model log RV and report MSE on the log scale.
+\item \textbf{Volatility clusters and has regimes} (2008, 2020 spikes). $\Rightarrow$ walk-forward \texttt{TimeSeriesSplit(5, gap=1)}, never shuffled.
+\item \textbf{Strongest predictors:} log VIX ($r=0.72$) and the HAR terms ($0.59$--$0.65$). $\Rightarrow$ HAR-OLS is our baseline.
+\item \textbf{Heavy collinearity:} $r$ up to 0.88 inside the volatility block, VIF up to 12. $\Rightarrow$ regularised linear models, PCR/PLS.
+\item \textbf{Leverage effect is asymmetric:} falls raise next week's volatility far more than rises lower it. $\Rightarrow$ keep the negative-return feature; try nonlinear models.
+\item \textbf{No missing values}, but five heavy-tailed features. A Yeo--Johnson transform did \emph{not} lower Ridge CV MSE (0.1659 vs 0.1645), so we only standardise.
+\end{itemize}
+\end{minipage}
+
+\section{Models so far}
+\textbf{Evaluation.} All numbers are averages over 5 walk-forward folds on 1990--2018; \emph{train} is in-fold fit, \emph{val} is the next out-of-fold block. The main metric is MSE on log RV; we also report $R^2$. Every scaler/transform is fitted inside an sklearn \texttt{Pipeline} on training folds only.
+
+\begin{center}\small
+\begin{tabular}{llccc}
+\toprule
+Model & Setting & Train MSE & Val MSE & Val $R^2$ \\
+\midrule
+Training mean & -- & 0.300 & 0.406 & 0.00 \\
+Random walk ($\hat y=\log RV_t$) & -- & 0.270 & 0.286 & 0.26 \\
+HAR-OLS & 3 HAR terms & 0.173 & 0.200 & 0.48 \\
+\midrule
+Ridge & $\lambda=10$, 14 core features & 0.143 & 0.166 & 0.58 \\
+LAD (median regression) & $\lambda=0.01$ & 0.144 & \textbf{0.164} & 0.58 \\
+PCR / PLS & best at all 14 comps & 0.143 & 0.166 & 0.58 \\
+Random forest & max features 0.25 & 0.076 & 0.174 & 0.55 \\
+Gradient boosting & depth 2, 100 trees & 0.109 & 0.183 & 0.54 \\
+KNN & $k=1$ & 0.000 & 0.333 & 0.16 \\
+KNN & $k=15$ & 0.143 & 0.199 & 0.49 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Reflection.}
+(1) Adding VIX and the other features to HAR cuts validation MSE by about 17\% (0.200 $\to$ 0.166); the gain comes mostly from log VIX.
+(2) The linear models are all within 0.003 of each other: with 1,500 weeks and 14 features, regularisation barely matters, and PCR/PLS pick every component, so dimension reduction does not help either.
+(3) Trees and boosting fit the training folds much better (RF train 0.076) but validate worse than Ridge, which is a variance problem: the nonlinearity we saw in the leverage effect is not strong enough to pay for the extra flexibility at this sample size. When boosting starts from the Ridge fit, the best number of extra trees is zero.
+(4) KNN overfits badly at small $k$ (train 0, val 0.333) and stays behind Ridge even at its best $k$; we think distance in 14 correlated dimensions is dominated by the volatility block, which K-means or PCA representations only partly fix.
+We are not sure yet why validation MSE varies so much across folds (fold std of val MSE $\approx 0.03$); our guess is that folds containing 2008 are much harder.
+
+\section{Next steps (final due 12/13)}
+\begin{enumerate}\setlength\itemsep{1pt}
+\item Add the third model family, an MLP, and run the full grid: 3 methods $\times$ 4 feature representations $\times$ 6 regularisation values, plotting val MSE against regularisation for each method.
+\item Pick final models on validation only, then evaluate on 2019+ \emph{once}. Analyse residuals against VIX and through the 2020 crash.
+\item Write the bias--variance discussion and limitations (regime shifts, fold-to-fold variance).
+\end{enumerate}
+By 12/13 we expect the full grid, one test-set evaluation and the final report.
+
+\textbf{Decisions we would like your input on.}
+(a) Do tree-based methods count as one of our three methods, or should we keep KNN as the third?
+(b) For the MLP, does changing the architecture (depth/width) count as a different feature representation?
+(c) Is a gap of 1 week between training and validation folds enough, given that our features look back up to 12 weeks?
+
+\textbf{Further exploration (optional).} Since VIX already carries most of the signal, we want to test whether models predict the \emph{residual} of a VIX-implied forecast better than RV itself, and whether a regime indicator (high/low VIX) helps the nonlinear models.
+\end{document}
