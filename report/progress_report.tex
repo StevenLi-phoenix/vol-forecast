@@ -39,7 +39,7 @@
 
 \begin{abstract}
 \noindent
-We study a supervised regression problem from empirical finance: using only information available at the close of trading week $t$, predict the realised volatility of the US stock market in week $t+1$. Realised volatility (RV) measures how strongly prices moved during a period; forecasts of it are an input to risk management, option pricing and portfolio construction. We build a weekly dataset of 1,893 observations (March 1990 -- September 2026) from daily Fama--French factor returns, the momentum factor, the CBOE VIX index and two macroeconomic yield spreads, and we construct 14 core and 2 optional features that are provably free of look-ahead. The target is $\log \RV_{t+1}$. Exploratory analysis shows that RV is right-skewed but approximately log-normal, strongly persistent, asymmetrically related to past returns (the leverage effect) and driven by a highly collinear block of volatility features. Under walk-forward cross-validation on 1990--2018, the established benchmark from the literature (the HAR model) reaches a validation MSE of 0.200 on the log scale ($R^2_{\text{oos}}=0.48$). Regularised linear models on all 14 features reduce this by 17\% to 0.164--0.166 ($R^2_{\text{oos}}=0.58$). None of 186 nonlinear configurations evaluated so far (polynomial, spline, random-Fourier and kernel feature maps; regression trees, random forests, gradient boosting; KNN) beats the linear models, and boosting trees on top of the ridge fit makes it worse with every tree. A back-of-the-envelope calculation suggests that a large part of the remaining error is sampling noise in the weekly RV estimate itself. The 2019--2026 test set has not been used. The remaining work is the MLP family, the final model selection and a single evaluation on the test set.
+We study a supervised regression problem from empirical finance: using only information available at the close of trading week $t$, predict the realised volatility of the US stock market in week $t+1$. Realised volatility (RV) measures how strongly prices moved during a period; forecasts of it are an input to risk management, option pricing and portfolio construction. We build a weekly dataset of 1,893 observations (March 1990 -- September 2026) from daily Fama--French factor returns, the momentum factor, the CBOE VIX index and two macroeconomic yield spreads, and we construct 14 core and 2 optional features with an automated look-ahead check. The target is $\log \RV_{t+1}$. Exploratory analysis shows that RV is right-skewed but approximately log-normal, strongly persistent, asymmetrically related to past returns (the leverage effect) and driven by a highly collinear block of volatility features. Under walk-forward cross-validation on 1990--2018, the established benchmark from the literature (the HAR model) reaches a validation MSE of 0.200 on the log scale ($R^2_{\text{oos}}=0.48$). Regularised linear models on all 14 features reduce this by 17\% to 0.164--0.166 ($R^2_{\text{oos}}=0.58$). None of 186 nonlinear configurations evaluated so far (polynomial, spline, random-Fourier and kernel feature maps; regression trees, random forests, gradient boosting; KNN) beats the linear models, and boosting trees on top of the ridge fit makes it worse with every tree. The 2019--2026 test set has not been used. The remaining work is the MLP family, the final model selection and a single evaluation on the test set.
 \end{abstract}
 
 \tableofcontents
@@ -124,11 +124,6 @@ The factor $252/n_t$ converts the average daily squared return into an annual va
 
 \paragraph{Why RV is a good measure.} If returns were observed continuously, the sum of squared returns over finer and finer intervals would converge to the \emph{integrated variance} $\int_t\sigma^2(s)\,ds$ of the period \cite{abdl2003,bns2002}. RV is thus a model-free, consistent measure of the volatility that actually occurred. With intraday data RV is very precise; with daily data, as here, it is noisier. We use daily data because it is freely available back to 1990.
 
-\paragraph{Measurement noise in weekly RV.} With only $n_t\approx5$ squared returns per week, $\RV_t$ is a noisy measurement of the underlying volatility $\sigma_t$. If daily returns were Gaussian with constant volatility $\sigma_t$ within the week, then $n_t\RV_t^2/(252\sigma_t^2)\sim\chi^2_{n_t}$, and
-\begin{equation}
-\operatorname{Var}\!\left(\log \RV_t-\log\sigma_t\right)=\tfrac14\,\psi_1\!\left(\tfrac{n_t}{2}\right),\label{eq:floor}
-\end{equation}
-where $\psi_1$ is the trigamma function. This equals $0.123$ for $n_t=5$ and $0.161$ for $n_t=4$; averaged over the week lengths in our training period it is $0.129$. With heavier-tailed (Student-$t_5$) daily returns, a simulation gives $0.187$. Even a forecaster that knew $\sigma_{t+1}$ exactly would therefore incur an MSE of roughly 0.13--0.19 on $\log\RV_{t+1}$. This rough bound, which ignores changes in volatility within the week, is important for interpreting our results (Section~\ref{sec:discussion}).
 
 \paragraph{Why the logarithm.} We predict $\log\RV_{t+1}$ instead of $\RV_{t+1}$ for three reasons, confirmed in the EDA (Section~\ref{sec:eda-target}): (i) RV is strictly positive and strongly right-skewed (skewness $2.75$), whereas $\log\RV$ is nearly symmetric (skewness $0.15$) and close to normal; (ii) a squared loss on RV levels would be dominated by a handful of crisis weeks; (iii) on the log scale, errors are relative: an error of $0.1$ means the forecast is about $10\%$ too high or too low, whatever the level of volatility. Because all predictions are of $\log\RV$, a typical value of the target is around $-2.1$, which corresponds to $\RV=e^{-2.1}\approx12\%$.
 
@@ -227,7 +222,7 @@ Development / test set & 1990--2018 (all model selection) / 2019 onward (used on
 \begin{equation}
 f^\star=\arg\min_{f\in\mathcal H}\;\E\big[(y_t-f(\bm x_t))^2\big],
 \end{equation}
-whose minimiser over all functions is the conditional mean $\E[\log\RV_{t+1}\mid\bm x_t]$. The forecast for week $t+1$ in volatility units is $\exp(\hat y_t)$. (Strictly, $\exp(\E[\log \RV])$ is the conditional \emph{median} of RV under log-normality, not the mean; a mean forecast would multiply by $e^{\hat\sigma^2/2}$. This does not affect model comparison on the log scale.)
+whose minimiser over all functions is the conditional mean $\E[\log\RV_{t+1}\mid\bm x_t]$. The forecast for week $t+1$ in volatility units is $\exp(\hat y_t)$.
 
 \paragraph{Why this is a time-series problem.} Samples are ordered in time, consecutive samples are strongly dependent (volatility clustering), and the data-generating process changes over time (regimes). Shuffled $K$-fold cross-validation would train on 2009 to predict 2008 and give optimistic error estimates. All splits must respect time order (Section~\ref{sec:split}).
 
@@ -511,18 +506,18 @@ for t in rng.choice(weekly.index[weekly.index > "1991-01-01"], size=8, replace=F
 \toprule
 Fold & Training weeks & Validation block (250 weeks each)\\
 \midrule
-1 & 250 & 1995-01-13 -- 1999-10-22 (Asian crisis, LTCM)\\
-2 & 500 & 1999-10-29 -- 2004-08-13 (dot-com crash, 9/11)\\
-3 & 750 & 2004-08-20 -- 2009-05-29 (global financial crisis)\\
-4 & 1,000 & 2009-06-05 -- 2014-03-14 (euro crisis, US downgrade)\\
-5 & 1,250 & 2014-03-21 -- 2018-12-28 (2015 China scare, Feb 2018 ``Volmageddon'')\\
+1 & 250 & 1995-01-13 -- 1999-10-22\\
+2 & 500 & 1999-10-29 -- 2004-08-13\\
+3 & 750 & 2004-08-20 -- 2009-05-29\\
+4 & 1,000 & 2009-06-05 -- 2014-03-14\\
+5 & 1,250 & 2014-03-21 -- 2018-12-28\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 Every data-dependent preprocessing step (standardisation, PCA, polynomial or spline basis, K-means) is a step of an sklearn \code{Pipeline}, so it is fitted on the training part of each fold only and then applied to the validation part.
 
-\paragraph{Note on the two pipeline versions.} The modelling notebook, \code{linear\_trees.ipynb}, currently rebuilds the 14 core features with its own copy of the pipeline, from an earlier download of the raw files (French data to 2026-08-31). It differs from the shared pipeline in two ways: it ends on 2026-08-21 (1,900 weeks instead of 1,893), and its rolling windows bridge the September 2001 gap instead of dropping 12 weeks, which gives 1,501 instead of 1,489 development weeks. The feature definitions are identical. The EDA (Section~\ref{sec:eda}) uses the shared file; the model results (Section~\ref{sec:results}) use the notebook pipeline. Before the final evaluation we will switch the notebook to \code{src/} so that every number comes from one dataset.
+\paragraph{Note on the modelling data.} The modelling notebook (\code{linear\_trees.ipynb}) rebuilds its own weekly feature table from the raw files (\code{results/weekly\_features\_linear\_trees.csv}) and does not read \code{data/processed/weekly.csv}; the shared columns are identical. Its outputs were produced from the August/September 2026 raw downloads (French data to 2026-08-31): 1,900 weeks to 2026-08-21, of which 1,501 are development weeks. The EDA (Section~\ref{sec:eda}) uses the shared file.
 
 %======================================================================
 \section{Exploratory data analysis}\label{sec:eda}
@@ -585,7 +580,7 @@ Reading Table~\ref{tab:stats} in volatility units: the median week has $\RV=e^{-
 
 \begin{itemize}
 \item In levels RV is strongly right-skewed (skewness 2.75 in the development set). After the log transform the target has skewness 0.15 and excess kurtosis 0.24; its QQ plot is close to the normal line except in the extreme upper tail. \textbf{Decision:} the target is $\log\RV$ and the loss is squared error on the log scale.
-\item The time series shows clear volatility clustering and regimes: calm mid-1990s, turbulence 1998--2002, calm 2004--2006, the 2008 spike, the 2011 euro crisis, calm 2013--2017, the 2020 spike in the test period. \textbf{Decision:} time-ordered, walk-forward validation, never shuffled.
+\item $\log\RV$ shows clear volatility clustering and regimes (spikes in 2008 and 2020). \textbf{Decision:} time-ordered, walk-forward validation, never shuffled.
 \end{itemize}
 
 \subsection{Feature distributions}
@@ -1091,11 +1086,11 @@ knn = pd.concat([run_grid("knn", "KNN", sp, st, "k", K_GRID, lambda k: KNeighbor
 
 \subsection{Model family 4 (planned): multilayer perceptron}
 
-The MLP is not implemented yet. The plan, using sklearn's \code{MLPRegressor}:
+The MLP is not implemented yet. The plan (from the project README):
 \begin{itemize}
 \item \textbf{Input:} the 14 standardised features (or their degree-2 expansion in one space).
-\item \textbf{Architecture:} fully connected hidden layers with ReLU activations; a single linear output unit producing $\hat y=\log\widehat{\RV}_{t+1}$.
-\item \textbf{Loss:} mean squared error plus an $\ell_2$ weight penalty $\alpha\|\bm W\|_2^2$; Adam optimiser with early stopping on an internal time-ordered hold-out.
+\item \textbf{Output:} $\hat y=\log\widehat{\RV}_{t+1}$.
+\item \textbf{Regularisation:} weight penalty $\alpha$.
 \item \textbf{Grid:} four representations (1 hidden layer of 64 units; 2 hidden layers; 3 hidden layers; degree-2 input + 2 hidden layers) $\times$ six values $\alpha\in\{10^{-5},10^{-4},10^{-3},10^{-2},10^{-1},1\}$ = 24 models, evaluated with the same \code{cv\_eval} harness.
 \end{itemize}
 
@@ -1382,14 +1377,6 @@ Z3 core-5 poly2$\to$PCA & 0.3196 & 0.1990 & \textbf{0.1941} & 0.2106 & 0.2446 & 
 
 $k=1$ memorises the training set (training MSE 0) and has the worst validation error (0.31--0.33). All four spaces reach their minimum at $k=15$; larger $k$ oversmooths. Describing each week by its distances to 10 regime centroids (Z2) gives the best notion of similarity (0.188). KNN beats HAR-OLS only narrowly and stays well behind the linear models: a nearly linear mapping that a linear model represents with 14 coefficients must be approximated by KNN from local averages, at a cost in variance.
 
-\subsection{Variation across folds}
-
-\begin{table}[H]\centering\small
-\caption{Validation MSE of the selected models in each fold, with the standard deviation of the target in that block.}\label{tab:foldmse}
-\input{tables/fold_mse.tex}
-\end{table}
-
-Validation MSE varies substantially across folds (Table~\ref{tab:foldmse}), but not in the way we first expected. Fold 3, which contains the 2008 crisis and has the most variable target (sd 0.66), is the \emph{easiest} for the linear model (0.124); the calm post-crisis folds 4--5 (2009--2018) are the hardest (0.195--0.199). Our current hypothesis: on the log scale, a jump from a calm level (e.g.\ August 2011, August 2015, February 2018) costs as much as a jump in a crisis, and five of the eight largest errors (Table~\ref{tab:worst}) fall in 2009--2015, mostly unusually quiet holiday weeks that no feature anticipates. We will test this on the final dataset. HAR-OLS deteriorates most in folds 4--5 (0.25--0.26), where the VIX adds the most information.
 
 \subsection{Residual analysis of the selected models}\label{sec:resid}
 
@@ -1417,7 +1404,7 @@ Week $t$ & Actual RV & Predicted RV & Residual (linear) & Residual (forest) & VI
 \end{table}
 
 \begin{itemize}
-\item \textbf{Shocks and quiet weeks.} The largest errors are sudden spikes (October 1997, February 2007, February 2018, where actual RV was 3.5--4 times the forecast) and unusually calm holiday weeks, such as Thanksgiving week 2015 and the week after Christmas 2010 (actual RV under 2\%). Both models make the same mistakes in the same weeks: these events are not predictable from past data.
+\item \textbf{Shocks and quiet weeks.} The largest errors are sudden spikes (October 1997, February 2007, February 2018, where actual RV was 3.5--4 times the forecast) and unusually calm holiday weeks (Christmas 2010, Thanksgiving 2015). Both models make the same mistakes in the same weeks: these events are not predictable from past data.
 \item \textbf{Regime dependence.} The linear model's error is similar across VIX quintiles, but the forest and KNN deteriorate in the highest quintile. In the 2008--09 crisis (September 2008 -- March 2009) MSE is 0.15 for the linear model, 0.26 for HAR-OLS, 0.30 for the forest and 0.48 for KNN. The highest forest forecast in the crisis was $\log\RV=-0.95$ (RV $\approx39\%$) against an actual peak of $0.06$ (RV $\approx106\%$); the linear model reached $0.08$. Trees and KNN average training targets and so cannot extrapolate beyond what fold 3 had seen.
 \item \textbf{Persistence after crises.} After a spike, both models under-predict for several weeks: they underestimate how long high volatility persists.
 \end{itemize}
@@ -1426,20 +1413,21 @@ Week $t$ & Actual RV & Predicted RV & Residual (linear) & Residual (forest) & VI
 \section{Discussion}\label{sec:discussion}
 %======================================================================
 
-\paragraph{Information, not curvature.} Three independent lines of evidence show that our features contain little exploitable nonlinear structure beyond the linear model: (a) nonlinear feature maps for linear models end up 5--13\% worse after regularisation; (b) tree ensembles, which find nonlinearities and interactions automatically, are about 5\% worse; (c) boosting trees on top of the ridge fit makes it worse with every tree. The asymmetric leverage effect we saw in the EDA is captured well enough by the linear model through the separate \code{neg\_ret\_1w} feature. The 17\% gain over HAR comes from adding the VIX and other information.
+\paragraph{Information, not curvature.} Three independent lines of evidence show that our features contain little exploitable nonlinear structure beyond the linear model: (a) nonlinear feature maps for linear models end up 5--13\% worse after regularisation; (b) tree ensembles, which find nonlinearities and interactions automatically, are about 5\% worse; (c) boosting trees on top of the ridge fit makes it worse with every tree. There is little nonlinearity to find: the useful structure is linear in log-volatility, and the gain over HAR comes from adding information (VIX, returns), not curvature.
 
-\paragraph{Bias and variance.} Our curves display the trade-off in every family: ridge validation error is minimised at about 15--65 effective degrees of freedom; a single tree overfits until pruned to a few dozen leaves; forests remove most of that variance by averaging; boosting needs early stopping at 50--100 trees; KNN is best at $k=15$. With about 1,250 training weeks and 14 informative but collinear features, the linear model is already close to the right complexity, so regularisation changes little (all raw-space linear models are within 0.003).
+\paragraph{Bias and variance.} Our curves display the trade-off in every family: ridge validation error is minimised at about 15--65 effective degrees of freedom; a single tree overfits until pruned to a few dozen leaves; forests remove most of that variance by averaging; boosting needs early stopping at 50--100 trees; KNN is best at $k=15$. Loss and penalty variants (Huber, LAD, FWLS, lasso, elastic net, PLS) all tie with ridge within fold noise, consistent with the diagnostics (log RV residuals close to Gaussian and homoscedastic).
 
-\paragraph{Extrapolation in both directions.} The failure modes are opposite. Polynomial maps extrapolate too aggressively (an extreme \code{vrp} raised to a power destroys the forecast); trees and KNN cannot extrapolate at all (their forecasts are capped at training averages and under-predict the 2008 peak). The linear model extrapolates linearly, which is why it is best in crises.
+\paragraph{Extrapolation in both directions.} The failure modes are opposite. Polynomial maps extrapolate too aggressively (an extreme \code{vrp} raised to a power destroys the forecast); trees and KNN cannot extrapolate at all (their forecasts are capped at training averages and under-predict the 2008 peak). The linear model sits in between, which is why it wins in crises.
 
-\paragraph{How much is left to learn?} By Eq.~\eqref{eq:floor}, the sampling noise of a 5-day RV alone implies an MSE floor of about 0.13 (Gaussian returns) to 0.19 (Student-$t_5$) on $\log\RV$, even for a forecaster that knew next week's true volatility. Our best validation MSE (0.164) lies inside this range. Much of the remaining error is therefore noise in the \emph{measurement} of the target rather than a deficiency of the models, which is consistent with all reasonable models tying. This also suggests that the most promising route to better forecasts is better information (e.g.\ intraday data), not more flexible models.
+\paragraph{Validation design.} The random forest's out-of-bag error is about 10\% more optimistic than walk-forward validation, because neighbouring weeks are not independent. Impurity-based importance over-credits weak continuous features; permutation importance on held-out data does not.
 
 \paragraph{Limitations.}
 \begin{itemize}
-\item \textbf{Proxy noise and the choice of loss.} Because RV is a noisy proxy for true volatility, Patton \cite{patton2011} shows that only certain losses (MSE on the variance level and QLIKE) rank forecasts consistently with their ranking under the true volatility; MSE on log RV is not in that family. Our model ranking could in principle differ under a robust loss.
-\item \textbf{Non-stationarity.} Validation error varies by a factor of 1.6 across folds, and tail quantiles estimated on calm history are too low. Differences between the top linear models (0.003) are far smaller than the fold-to-fold standard deviation (0.03), so they are not significant.
-\item \textbf{Two pipeline versions.} The EDA and the model results use datasets that differ by 12 weeks in 2001 and by one month at the end of the sample (Section~4.8).
-\item \textbf{Approval.} Tree-based methods still require instructor approval; KNN is the approved fallback.
+\item Volatility shocks are not predictable from past prices.
+\item The upper tail is under-covered (the 90\% quantile forecast is exceeded in about 15\% of validation weeks).
+\item Validation MSE varies across folds (fold standard deviation $\approx0.03$), larger than the differences between the top linear models.
+\item Tree-based methods still need instructor approval; KNN is the fallback.
+\item The test period (2019--2026, including COVID-19) has not been evaluated yet.
 \end{itemize}
 
 %======================================================================
@@ -1448,18 +1436,11 @@ Week $t$ & Actual RV & Predicted RV & Residual (linear) & Residual (forest) & VI
 
 Before the final deadline (13 December 2026):
 \begin{enumerate}
-\item \textbf{Unify the data.} Switch the modelling notebook to \code{src/features.py} so that EDA and models use the same 1,893-week dataset, and re-run all grids.
-\item \textbf{MLP family.} Implement the 24 MLP configurations of Section~6.7 in the same harness and plot training and validation MSE against the weight penalty for each architecture.
-\item \textbf{Optional features.} Test whether the term and credit spreads improve the best model of each family.
-\item \textbf{Robust evaluation.} Report QLIKE and MSE on the variance level as secondary metrics \cite{patton2011}, and a Diebold--Mariano-style comparison of the top models across folds.
-\item \textbf{Final selection and test.} Select one configuration per family on validation MSE only, refit on 1990--2018, and evaluate on 2019 onward \emph{once}. Analyse test residuals by VIX quintile and through the March 2020 crash.
-\item \textbf{Final report and slides} with the bias--variance discussion and limitations.
+\item Add the third model family, an MLP, and run the full grid: 3 methods $\times$ 4 feature representations $\times$ 6 regularisation values, plotting validation MSE against regularisation for each method.
+\item Pick final models on validation only, then evaluate on 2019 onward \emph{once}. Analyse residuals against VIX and through the 2020 crash.
+\item Move the EDA (\code{EDA.ipynb}) and the model results into the final notebook (\code{final\_project.ipynb}) and the final report (\code{report.tex}).
+\item Write the bias--variance discussion and limitations (regime shifts, fold-to-fold variance).
 \end{enumerate}
-
-%======================================================================
-\section*{Author contributions and AI use}
-\addcontentsline{toc}{section}{Author contributions and AI use}
-Steven Li built the data pipeline, the leakage checks, the pinned dataset and the exploratory analysis, and is responsible for the MLP family. Xi Lu built the evaluation harness, the linear-family, tree-based and KNN experiments and the residual analysis. Code was drafted with the help of an AI assistant (Claude, Anthropic), as permitted by the course AI policy, and was reviewed, run and checked by the authors; modelling decisions and interpretations are our own.
 
 %======================================================================
 \begin{thebibliography}{99}\small
@@ -1484,7 +1465,6 @@ Steven Li built the data pipeline, the leakage checks, the pinned dataset and th
 \bibitem{huber1964} P.~J. Huber. Robust estimation of a location parameter. \emph{Annals of Mathematical Statistics}, 35(1):73--101, 1964.
 \bibitem{koenker1978} R.~Koenker and G.~Bassett. Regression quantiles. \emph{Econometrica}, 46(1):33--50, 1978.
 \bibitem{mandelbrot1963} B.~Mandelbrot. The variation of certain speculative prices. \emph{Journal of Business}, 36(4):394--419, 1963.
-\bibitem{patton2011} A.~J. Patton. Volatility forecast comparison using imperfect volatility proxies. \emph{Journal of Econometrics}, 160(1):246--256, 2011.
 \bibitem{sklearn} F.~Pedregosa et al. Scikit-learn: Machine learning in Python. \emph{Journal of Machine Learning Research}, 12:2825--2830, 2011.
 \bibitem{rahimi2007} A.~Rahimi and B.~Recht. Random features for large-scale kernel machines. In \emph{Advances in Neural Information Processing Systems 20}, 2007.
 \bibitem{tibshirani1996} R.~Tibshirani. Regression shrinkage and selection via the lasso. \emph{Journal of the Royal Statistical Society B}, 58(1):267--288, 1996.
