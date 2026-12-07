@@ -4,3 +4,6 @@ scikit-learn
 matplotlib
 requests
 pytest
+torch
+torchvision
+torchaudio
