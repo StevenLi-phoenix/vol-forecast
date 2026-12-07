@@ -120,7 +120,8 @@ src/
   transforms.py  feature-space pipelines (interface only)
   evaluate.py    cross-validation and metrics (interface only)
 scripts/         build_dataset.py, plot_rv.py
-notebooks/       final_project.ipynb (sections A–F skeleton; calls src/)
+notebooks/       final_project.ipynb (executed submission, sections A–F; merges EDA, linear_trees and neural_network,
+                 runs the one-time 2019+ test evaluation)
                  neural_network.ipynb (MLP/CNN/RNN × raw/logged/PCA × none/L1/L2/dropout grid;
                  writes results/nn_cv_results.csv and figures/nn_val_mse_vs_regularisation.png)
 report/          report.tex (XeLaTeX skeleton)
