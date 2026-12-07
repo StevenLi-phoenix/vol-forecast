@@ -1,0 +1,268 @@
+\begin{longtable}{@{}rlllrrrrrr@{}}
+\caption{Every linear, tree and KNN configuration (walk-forward CV on 1990--2018, MSE on $\log RV$). Bold: best value of the hyperparameter within each (model, feature space) curve. Note column: \emph{diag} = diagnostic, \emph{ext} = boosting extension (neither counted as a required model).}\label{tab:fullfinal}\\
+\toprule
+\# & Model & Space & Param & Value & Tr.\ MSE & Val.\ MSE & sd & Val.\ $R^2$ & Note\\
+\midrule\endfirsthead
+\toprule
+\# & Model & Space & Param & Value & Tr.\ MSE & Val.\ MSE & sd & Val.\ $R^2$ & Note\\
+\midrule\endhead
+\bottomrule\endfoot
+1 & train mean & -- & -- & -- & 0.3003 & 0.4061 & 0.0712 & 0.000 & \\
+2 & random walk & -- & -- & -- & 0.2698 & 0.2856 & 0.0648 & 0.264 & \\
+3 & HAR-OLS & -- & -- & -- & 0.1730 & 0.2005 & 0.0508 & 0.485 & \\
+\midrule
+4 & Ridge & Z0 raw & $\lambda$ & 0.1 & 0.1430 & 0.1664 & 0.0293 & 0.575 & \\
+5 & Ridge & Z0 raw & $\lambda$ & 1 & 0.1430 & 0.1663 & 0.0294 & 0.576 & \\
+6 & Ridge & Z0 raw & $\lambda$ & 10 & 0.1431 & \textbf{0.1658} & 0.0300 & 0.577 & \\
+7 & Ridge & Z0 raw & $\lambda$ & 100 & 0.1445 & 0.1667 & 0.0314 & 0.574 & \\
+8 & Ridge & Z0 raw & $\lambda$ & 1000 & 0.1563 & 0.1869 & 0.0312 & 0.522 & \\
+9 & Ridge & Z0 raw & $\lambda$ & 10000 & 0.2192 & 0.2978 & 0.0370 & 0.257 & \\
+10 & Ridge & Z1 poly2 & $\lambda$ & 0.1 & 0.1137 & 1.0576 & 1.0895 & -1.761 & \\
+11 & Ridge & Z1 poly2 & $\lambda$ & 1 & 0.1151 & 0.8560 & 0.8832 & -1.246 & \\
+12 & Ridge & Z1 poly2 & $\lambda$ & 10 & 0.1204 & 0.3529 & 0.2093 & 0.093 & \\
+13 & Ridge & Z1 poly2 & $\lambda$ & 100 & 0.1309 & \textbf{0.1846} & 0.0216 & 0.531 & \\
+14 & Ridge & Z1 poly2 & $\lambda$ & 1000 & 0.1501 & 0.1880 & 0.0284 & 0.521 & \\
+15 & Ridge & Z1 poly2 & $\lambda$ & 10000 & 0.2072 & 0.2542 & 0.0333 & 0.358 & \\
+16 & Ridge & Z2 poly3 & $\lambda$ & 0.1 & 0.0414 & 33.8975 & 35.6451 & -75.328 & \\
+17 & Ridge & Z2 poly3 & $\lambda$ & 1 & 0.0567 & 8.4090 & 7.7189 & -19.574 & \\
+18 & Ridge & Z2 poly3 & $\lambda$ & 10 & 0.0815 & 1.9806 & 2.4073 & -4.264 & \\
+19 & Ridge & Z2 poly3 & $\lambda$ & 100 & 0.1098 & 0.4478 & 0.2564 & -0.125 & \\
+20 & Ridge & Z2 poly3 & $\lambda$ & 1000 & 0.1401 & \textbf{0.3309} & 0.1603 & 0.170 & \\
+21 & Ridge & Z2 poly3 & $\lambda$ & 10000 & 0.1822 & 0.3407 & 0.1666 & 0.167 & \\
+22 & Ridge & Z3 PCA5$\to$poly2 & $\lambda$ & 0.1 & 0.1415 & 0.1772 & 0.0292 & 0.544 & \\
+23 & Ridge & Z3 PCA5$\to$poly2 & $\lambda$ & 1 & 0.1415 & 0.1772 & 0.0294 & 0.544 & \\
+24 & Ridge & Z3 PCA5$\to$poly2 & $\lambda$ & 10 & 0.1416 & \textbf{0.1772} & 0.0305 & 0.544 & \\
+25 & Ridge & Z3 PCA5$\to$poly2 & $\lambda$ & 100 & 0.1456 & 0.1903 & 0.0177 & 0.515 & \\
+26 & Ridge & Z3 PCA5$\to$poly2 & $\lambda$ & 1000 & 0.1862 & 0.2612 & 0.0255 & 0.349 & \\
+27 & Ridge & Z3 PCA5$\to$poly2 & $\lambda$ & 10000 & 0.2664 & 0.3549 & 0.0508 & 0.120 & \\
+28 & Ridge & Z4 cubic splines & $\lambda$ & 0.1 & 0.1172 & 0.7937 & 0.8153 & -0.828 & \\
+29 & Ridge & Z4 cubic splines & $\lambda$ & 1 & 0.1175 & 0.6481 & 0.6755 & -0.480 & \\
+30 & Ridge & Z4 cubic splines & $\lambda$ & 10 & 0.1203 & 0.3650 & 0.2603 & 0.143 & \\
+31 & Ridge & Z4 cubic splines & $\lambda$ & 100 & 0.1271 & 0.2123 & 0.0511 & 0.472 & \\
+32 & Ridge & Z4 cubic splines & $\lambda$ & 1000 & 0.1390 & \textbf{0.1747} & 0.0264 & 0.555 & \\
+33 & Ridge & Z4 cubic splines & $\lambda$ & 10000 & 0.1756 & 0.2224 & 0.0318 & 0.435 & \\
+34 & Ridge & Z5 random Fourier & $\lambda$ & 0.1 & 0.0532 & 3.3779 & 3.1135 & -6.992 & \\
+35 & Ridge & Z5 random Fourier & $\lambda$ & 1 & 0.0711 & 0.8629 & 0.5901 & -1.055 & \\
+36 & Ridge & Z5 random Fourier & $\lambda$ & 10 & 0.0942 & 0.3315 & 0.1217 & 0.191 & \\
+37 & Ridge & Z5 random Fourier & $\lambda$ & 100 & 0.1164 & 0.2050 & 0.0166 & 0.484 & \\
+38 & Ridge & Z5 random Fourier & $\lambda$ & 1000 & 0.1330 & \textbf{0.1806} & 0.0179 & 0.542 & \\
+39 & Ridge & Z5 random Fourier & $\lambda$ & 10000 & 0.1487 & 0.1930 & 0.0107 & 0.512 & \\
+40 & Ridge (winsorized) & Z1 poly2 + winsor & $\lambda$ & 0.1 & 0.1121 & 0.4283 & 0.3514 & -0.123 & diag\\
+41 & Ridge (winsorized) & Z1 poly2 + winsor & $\lambda$ & 1 & 0.1136 & 0.3301 & 0.1857 & 0.154 & diag\\
+42 & Ridge (winsorized) & Z1 poly2 + winsor & $\lambda$ & 10 & 0.1197 & 0.2203 & 0.0488 & 0.447 & diag\\
+43 & Ridge (winsorized) & Z1 poly2 + winsor & $\lambda$ & 100 & 0.1305 & 0.1783 & 0.0260 & 0.547 & diag\\
+44 & Ridge (winsorized) & Z1 poly2 + winsor & $\lambda$ & 1000 & 0.1490 & 0.1854 & 0.0276 & 0.529 & diag\\
+45 & Ridge (winsorized) & Z1 poly2 + winsor & $\lambda$ & 10000 & 0.2036 & 0.2576 & 0.0249 & 0.352 & diag\\
+46 & Ridge (winsorized) & Z2 poly3 + winsor & $\lambda$ & 0.1 & 0.0372 & 4.8441 & 4.1361 & -10.261 & diag\\
+47 & Ridge (winsorized) & Z2 poly3 + winsor & $\lambda$ & 1 & 0.0512 & 1.4871 & 1.1689 & -2.652 & diag\\
+48 & Ridge (winsorized) & Z2 poly3 + winsor & $\lambda$ & 10 & 0.0756 & 0.5383 & 0.3382 & -0.315 & diag\\
+49 & Ridge (winsorized) & Z2 poly3 + winsor & $\lambda$ & 100 & 0.1052 & 0.2642 & 0.1101 & 0.350 & diag\\
+50 & Ridge (winsorized) & Z2 poly3 + winsor & $\lambda$ & 1000 & 0.1366 & 0.1926 & 0.0212 & 0.509 & diag\\
+51 & Ridge (winsorized) & Z2 poly3 + winsor & $\lambda$ & 10000 & 0.1739 & 0.2092 & 0.0462 & 0.465 & diag\\
+52 & Lasso & Z0 raw & $\lambda$ & 0.0001 & 0.1430 & 0.1663 & 0.0293 & 0.576 & \\
+53 & Lasso & Z0 raw & $\lambda$ & 0.001 & 0.1430 & 0.1658 & 0.0293 & 0.577 & \\
+54 & Lasso & Z0 raw & $\lambda$ & 0.003 & 0.1432 & \textbf{0.1652} & 0.0291 & 0.578 & \\
+55 & Lasso & Z0 raw & $\lambda$ & 0.01 & 0.1439 & 0.1654 & 0.0293 & 0.578 & \\
+56 & Lasso & Z0 raw & $\lambda$ & 0.03 & 0.1462 & 0.1710 & 0.0285 & 0.565 & \\
+57 & Lasso & Z0 raw & $\lambda$ & 0.1 & 0.1643 & 0.2030 & 0.0327 & 0.489 & \\
+58 & Elastic Net ($\rho$=0.5) & Z0 raw & $\lambda$ & 0.0001 & 0.1430 & 0.1663 & 0.0293 & 0.575 & \\
+59 & Elastic Net ($\rho$=0.5) & Z0 raw & $\lambda$ & 0.001 & 0.1430 & 0.1660 & 0.0294 & 0.576 & \\
+60 & Elastic Net ($\rho$=0.5) & Z0 raw & $\lambda$ & 0.003 & 0.1431 & 0.1657 & 0.0293 & 0.577 & \\
+61 & Elastic Net ($\rho$=0.5) & Z0 raw & $\lambda$ & 0.01 & 0.1434 & \textbf{0.1650} & 0.0295 & 0.579 & \\
+62 & Elastic Net ($\rho$=0.5) & Z0 raw & $\lambda$ & 0.03 & 0.1444 & 0.1663 & 0.0301 & 0.576 & \\
+63 & Elastic Net ($\rho$=0.5) & Z0 raw & $\lambda$ & 0.1 & 0.1505 & 0.1791 & 0.0301 & 0.545 & \\
+64 & Lasso & Z4 cubic splines & $\lambda$ & 0.0001 & 0.1173 & 0.7378 & 0.7222 & -0.722 & \\
+65 & Lasso & Z4 cubic splines & $\lambda$ & 0.001 & 0.1188 & 0.3906 & 0.2851 & 0.071 & \\
+66 & Lasso & Z4 cubic splines & $\lambda$ & 0.003 & 0.1239 & 0.2410 & 0.0786 & 0.405 & \\
+67 & Lasso & Z4 cubic splines & $\lambda$ & 0.01 & 0.1312 & \textbf{0.1806} & 0.0225 & 0.542 & \\
+68 & Lasso & Z4 cubic splines & $\lambda$ & 0.03 & 0.1416 & 0.1807 & 0.0255 & 0.542 & \\
+69 & Lasso & Z4 cubic splines & $\lambda$ & 0.1 & 0.1677 & 0.2395 & 0.0277 & 0.405 & \\
+70 & Elastic Net ($\rho$=0.5) & Z4 cubic splines & $\lambda$ & 0.0001 & 0.1172 & 0.7667 & 0.7744 & -0.780 & \\
+71 & Elastic Net ($\rho$=0.5) & Z4 cubic splines & $\lambda$ & 0.001 & 0.1179 & 0.4997 & 0.4236 & -0.178 & \\
+72 & Elastic Net ($\rho$=0.5) & Z4 cubic splines & $\lambda$ & 0.003 & 0.1203 & 0.3093 & 0.1921 & 0.260 & \\
+73 & Elastic Net ($\rho$=0.5) & Z4 cubic splines & $\lambda$ & 0.01 & 0.1271 & 0.2077 & 0.0379 & 0.481 & \\
+74 & Elastic Net ($\rho$=0.5) & Z4 cubic splines & $\lambda$ & 0.03 & 0.1345 & \textbf{0.1752} & 0.0259 & 0.555 & \\
+75 & Elastic Net ($\rho$=0.5) & Z4 cubic splines & $\lambda$ & 0.1 & 0.1487 & 0.1984 & 0.0188 & 0.501 & \\
+76 & Huber & Z0 raw & $\lambda$ & 0.0001 & 0.1434 & 0.1662 & 0.0311 & 0.576 & \\
+77 & Huber & Z0 raw & $\lambda$ & 0.01 & 0.1434 & 0.1662 & 0.0311 & 0.576 & \\
+78 & Huber & Z0 raw & $\lambda$ & 1 & 0.1434 & 0.1661 & 0.0311 & 0.576 & \\
+79 & Huber & Z0 raw & $\lambda$ & 10 & 0.1434 & 0.1656 & 0.0316 & 0.577 & \\
+80 & Huber & Z0 raw & $\lambda$ & 100 & 0.1438 & \textbf{0.1649} & 0.0330 & 0.579 & \\
+81 & Huber & Z0 raw & $\lambda$ & 1000 & 0.1482 & 0.1709 & 0.0347 & 0.562 & \\
+82 & LAD (median) & Z0 raw & $\lambda$ & 1e-05 & 0.1453 & 0.1723 & 0.0295 & 0.560 & \\
+83 & LAD (median) & Z0 raw & $\lambda$ & 0.0001 & 0.1453 & 0.1722 & 0.0295 & 0.560 & \\
+84 & LAD (median) & Z0 raw & $\lambda$ & 0.001 & 0.1449 & 0.1696 & 0.0299 & 0.566 & \\
+85 & LAD (median) & Z0 raw & $\lambda$ & 0.003 & 0.1444 & 0.1662 & 0.0306 & 0.575 & \\
+86 & LAD (median) & Z0 raw & $\lambda$ & 0.01 & 0.1443 & \textbf{0.1639} & 0.0324 & 0.581 & \\
+87 & LAD (median) & Z0 raw & $\lambda$ & 0.03 & 0.1452 & 0.1652 & 0.0345 & 0.578 & \\
+88 & FWLS-Ridge & Z0 raw & $\lambda$ & 0.1 & 0.1434 & 0.1674 & 0.0289 & 0.574 & \\
+89 & FWLS-Ridge & Z0 raw & $\lambda$ & 1 & 0.1434 & 0.1672 & 0.0290 & 0.574 & \\
+90 & FWLS-Ridge & Z0 raw & $\lambda$ & 10 & 0.1436 & 0.1668 & 0.0294 & 0.575 & \\
+91 & FWLS-Ridge & Z0 raw & $\lambda$ & 100 & 0.1451 & \textbf{0.1660} & 0.0321 & 0.576 & \\
+92 & FWLS-Ridge & Z0 raw & $\lambda$ & 1000 & 0.1570 & 0.1887 & 0.0317 & 0.518 & \\
+93 & FWLS-Ridge & Z0 raw & $\lambda$ & 10000 & 0.2329 & 0.3248 & 0.0613 & 0.196 & \\
+94 & Huber & Z4 cubic splines & $\lambda$ & 0.0001 & 0.1205 & 7.6173 & 15.1113 & -20.905 & \\
+95 & Huber & Z4 cubic splines & $\lambda$ & 0.01 & 0.1206 & 0.7559 & 0.5809 & -0.772 & \\
+96 & Huber & Z4 cubic splines & $\lambda$ & 1 & 0.1207 & 0.5469 & 0.4295 & -0.292 & \\
+97 & Huber & Z4 cubic splines & $\lambda$ & 10 & 0.1217 & 0.4166 & 0.3005 & 0.024 & \\
+98 & Huber & Z4 cubic splines & $\lambda$ & 100 & 0.1259 & 0.2601 & 0.0884 & 0.363 & \\
+99 & Huber & Z4 cubic splines & $\lambda$ & 1000 & 0.1338 & \textbf{0.1835} & 0.0222 & 0.537 & \\
+100 & LAD (median) & Z4 cubic splines & $\lambda$ & 1e-05 & 0.1270 & 0.9813 & 1.1890 & -1.258 & \\
+101 & LAD (median) & Z4 cubic splines & $\lambda$ & 0.0001 & 0.1268 & 0.5764 & 0.3955 & -0.361 & \\
+102 & LAD (median) & Z4 cubic splines & $\lambda$ & 0.001 & 0.1263 & 0.3969 & 0.2519 & 0.049 & \\
+103 & LAD (median) & Z4 cubic splines & $\lambda$ & 0.003 & 0.1286 & 0.3166 & 0.1466 & 0.228 & \\
+104 & LAD (median) & Z4 cubic splines & $\lambda$ & 0.01 & 0.1342 & 0.2083 & 0.0200 & 0.472 & \\
+105 & LAD (median) & Z4 cubic splines & $\lambda$ & 0.03 & 0.1405 & \textbf{0.1781} & 0.0292 & 0.548 & \\
+106 & FWLS-Ridge & Z4 cubic splines & $\lambda$ & 0.1 & 0.1234 & 0.8462 & 0.8402 & -0.939 & \\
+107 & FWLS-Ridge & Z4 cubic splines & $\lambda$ & 1 & 0.1239 & 0.6225 & 0.5452 & -0.433 & \\
+108 & FWLS-Ridge & Z4 cubic splines & $\lambda$ & 10 & 0.1263 & 0.3401 & 0.1673 & 0.187 & \\
+109 & FWLS-Ridge & Z4 cubic splines & $\lambda$ & 100 & 0.1325 & 0.2025 & 0.0284 & 0.494 & \\
+110 & FWLS-Ridge & Z4 cubic splines & $\lambda$ & 1000 & 0.1441 & \textbf{0.1724} & 0.0278 & 0.558 & \\
+111 & FWLS-Ridge & Z4 cubic splines & $\lambda$ & 10000 & 0.1925 & 0.2531 & 0.0306 & 0.361 & \\
+112 & Kernel ridge (RBF) & RBF kernel $\gamma$=0.02 & $\lambda$ & 0.001 & 0.0537 & 0.4220 & 0.1531 & -0.027 & \\
+113 & Kernel ridge (RBF) & RBF kernel $\gamma$=0.02 & $\lambda$ & 0.01 & 0.0872 & 0.2418 & 0.0417 & 0.390 & \\
+114 & Kernel ridge (RBF) & RBF kernel $\gamma$=0.02 & $\lambda$ & 0.1 & 0.1170 & 0.1844 & 0.0250 & 0.528 & \\
+115 & Kernel ridge (RBF) & RBF kernel $\gamma$=0.02 & $\lambda$ & 1 & 0.1428 & \textbf{0.1783} & 0.0328 & 0.541 & \\
+116 & Kernel ridge (RBF) & RBF kernel $\gamma$=0.02 & $\lambda$ & 10 & 0.1847 & 0.2197 & 0.0487 & 0.439 & \\
+117 & Kernel ridge (RBF) & RBF kernel $\gamma$=0.02 & $\lambda$ & 100 & 0.5053 & 0.4935 & 0.2947 & -0.277 & \\
+118 & PCR & Z0 raw & k & 1 & 0.1640 & 0.1804 & 0.0454 & 0.538 & \\
+119 & PCR & Z0 raw & k & 2 & 0.1612 & 0.1761 & 0.0404 & 0.550 & \\
+120 & PCR & Z0 raw & k & 3 & 0.1507 & 0.1744 & 0.0368 & 0.555 & \\
+121 & PCR & Z0 raw & k & 5 & 0.1482 & 0.1707 & 0.0324 & 0.564 & \\
+122 & PCR & Z0 raw & k & 8 & 0.1472 & 0.1725 & 0.0305 & 0.560 & \\
+123 & PCR & Z0 raw & k & 14 & 0.1430 & \textbf{0.1664} & 0.0293 & 0.575 & \\
+124 & PLS & Z0 raw & k & 1 & 0.1571 & 0.1720 & 0.0458 & 0.559 & \\
+125 & PLS & Z0 raw & k & 2 & 0.1469 & 0.1694 & 0.0295 & 0.568 & \\
+126 & PLS & Z0 raw & k & 3 & 0.1453 & 0.1711 & 0.0303 & 0.563 & \\
+127 & PLS & Z0 raw & k & 5 & 0.1434 & 0.1671 & 0.0309 & 0.573 & \\
+128 & PLS & Z0 raw & k & 8 & 0.1430 & 0.1667 & 0.0292 & 0.575 & \\
+129 & PLS & Z0 raw & k & 14 & 0.1430 & \textbf{0.1664} & 0.0293 & 0.575 & \\
+\midrule
+130 & Regression tree & T0 raw & ccp\_alpha & 0 & 0.0000 & 0.3457 & 0.0609 & 0.137 & \\
+131 & Regression tree & T0 raw & ccp\_alpha & 0.0001 & 0.0080 & 0.3394 & 0.0582 & 0.151 & \\
+132 & Regression tree & T0 raw & ccp\_alpha & 0.0003 & 0.0253 & 0.3229 & 0.0546 & 0.192 & \\
+133 & Regression tree & T0 raw & ccp\_alpha & 0.001 & 0.0776 & 0.2617 & 0.0435 & 0.342 & \\
+134 & Regression tree & T0 raw & ccp\_alpha & 0.003 & 0.1336 & \textbf{0.2123} & 0.0143 & 0.461 & \\
+135 & Regression tree & T0 raw & ccp\_alpha & 0.01 & 0.1644 & 0.2174 & 0.0175 & 0.457 & \\
+136 & Regression tree & T1 PCA rotation & ccp\_alpha & 0 & 0.0000 & 0.3564 & 0.0473 & 0.101 & \\
+137 & Regression tree & T1 PCA rotation & ccp\_alpha & 0.0001 & 0.0078 & 0.3509 & 0.0412 & 0.118 & \\
+138 & Regression tree & T1 PCA rotation & ccp\_alpha & 0.0003 & 0.0243 & 0.3311 & 0.0299 & 0.169 & \\
+139 & Regression tree & T1 PCA rotation & ccp\_alpha & 0.001 & 0.0766 & 0.2590 & 0.0191 & 0.340 & \\
+140 & Regression tree & T1 PCA rotation & ccp\_alpha & 0.003 & 0.1306 & \textbf{0.2110} & 0.0230 & 0.460 & \\
+141 & Regression tree & T1 PCA rotation & ccp\_alpha & 0.01 & 0.1663 & 0.2171 & 0.0269 & 0.455 & \\
+142 & Regression tree & T2 + linear index & ccp\_alpha & 0 & 0.0000 & 0.3411 & 0.0552 & 0.140 & \\
+143 & Regression tree & T2 + linear index & ccp\_alpha & 0.0001 & 0.0079 & 0.3306 & 0.0559 & 0.168 & \\
+144 & Regression tree & T2 + linear index & ccp\_alpha & 0.0003 & 0.0247 & 0.3057 & 0.0456 & 0.228 & \\
+145 & Regression tree & T2 + linear index & ccp\_alpha & 0.001 & 0.0775 & 0.2363 & 0.0247 & 0.403 & \\
+146 & Regression tree & T2 + linear index & ccp\_alpha & 0.003 & 0.1320 & \textbf{0.1896} & 0.0287 & 0.513 & \\
+147 & Regression tree & T2 + linear index & ccp\_alpha & 0.01 & 0.1504 & 0.2020 & 0.0194 & 0.485 & \\
+148 & Regression tree & T3 + regime distances & ccp\_alpha & 0 & 0.0000 & 0.3688 & 0.0187 & 0.068 & \\
+149 & Regression tree & T3 + regime distances & ccp\_alpha & 0.0001 & 0.0079 & 0.3592 & 0.0196 & 0.090 & \\
+150 & Regression tree & T3 + regime distances & ccp\_alpha & 0.0003 & 0.0236 & 0.3431 & 0.0158 & 0.133 & \\
+151 & Regression tree & T3 + regime distances & ccp\_alpha & 0.001 & 0.0736 & 0.2913 & 0.0560 & 0.260 & \\
+152 & Regression tree & T3 + regime distances & ccp\_alpha & 0.003 & 0.1313 & \textbf{0.2178} & 0.0181 & 0.445 & \\
+153 & Regression tree & T3 + regime distances & ccp\_alpha & 0.01 & 0.1622 & 0.2189 & 0.0240 & 0.447 & \\
+154 & Random forest & T0 raw & max\_features & 0.07 & 0.0947 & 0.1844 & 0.0213 & 0.531 & \\
+155 & Random forest & T0 raw & max\_features & 0.15 & 0.0819 & 0.1772 & 0.0218 & 0.548 & \\
+156 & Random forest & T0 raw & max\_features & 0.25 & 0.0759 & \textbf{0.1743} & 0.0235 & 0.555 & \\
+157 & Random forest & T0 raw & max\_features & 0.33 & 0.0726 & 0.1750 & 0.0229 & 0.553 & \\
+158 & Random forest & T0 raw & max\_features & 0.6 & 0.0652 & 0.1751 & 0.0233 & 0.553 & \\
+159 & Random forest & T0 raw & max\_features & 1 & 0.0609 & 0.1781 & 0.0195 & 0.546 & \\
+160 & Random forest & T1 PCA rotation & max\_features & 0.07 & 0.1118 & 0.2583 & 0.0401 & 0.358 & \\
+161 & Random forest & T1 PCA rotation & max\_features & 0.15 & 0.0892 & 0.2200 & 0.0173 & 0.448 & \\
+162 & Random forest & T1 PCA rotation & max\_features & 0.25 & 0.0808 & 0.2102 & 0.0156 & 0.471 & \\
+163 & Random forest & T1 PCA rotation & max\_features & 0.33 & 0.0752 & 0.2029 & 0.0147 & 0.488 & \\
+164 & Random forest & T1 PCA rotation & max\_features & 0.6 & 0.0660 & 0.1900 & 0.0154 & 0.518 & \\
+165 & Random forest & T1 PCA rotation & max\_features & 1 & 0.0607 & \textbf{0.1883} & 0.0193 & 0.521 & \\
+166 & Random forest & T2 + linear index & max\_features & 0.07 & 0.0933 & 0.1798 & 0.0214 & 0.542 & \\
+167 & Random forest & T2 + linear index & max\_features & 0.15 & 0.0806 & 0.1738 & 0.0233 & 0.556 & \\
+168 & Random forest & T2 + linear index & max\_features & 0.25 & 0.0753 & \textbf{0.1715} & 0.0250 & 0.561 & \\
+169 & Random forest & T2 + linear index & max\_features & 0.33 & 0.0719 & 0.1724 & 0.0241 & 0.559 & \\
+170 & Random forest & T2 + linear index & max\_features & 0.6 & 0.0638 & 0.1734 & 0.0237 & 0.556 & \\
+171 & Random forest & T2 + linear index & max\_features & 1 & 0.0599 & 0.1742 & 0.0237 & 0.554 & \\
+172 & Random forest & T3 + regime distances & max\_features & 0.07 & 0.0951 & 0.1838 & 0.0199 & 0.533 & \\
+173 & Random forest & T3 + regime distances & max\_features & 0.15 & 0.0772 & 0.1777 & 0.0207 & 0.547 & \\
+174 & Random forest & T3 + regime distances & max\_features & 0.25 & 0.0689 & \textbf{0.1760} & 0.0214 & 0.550 & \\
+175 & Random forest & T3 + regime distances & max\_features & 0.33 & 0.0673 & 0.1760 & 0.0205 & 0.550 & \\
+176 & Random forest & T3 + regime distances & max\_features & 0.6 & 0.0612 & 0.1766 & 0.0194 & 0.549 & \\
+177 & Random forest & T3 + regime distances & max\_features & 1 & 0.0577 & 0.1800 & 0.0192 & 0.540 & \\
+178 & Gradient boosting & T0 raw & n\_trees M & 10 & 0.1954 & 0.2784 & 0.0345 & 0.309 & \\
+179 & Gradient boosting & T0 raw & n\_trees M & 25 & 0.1383 & 0.2102 & 0.0149 & 0.471 & \\
+180 & Gradient boosting & T0 raw & n\_trees M & 50 & 0.1077 & \textbf{0.1864} & 0.0166 & 0.527 & \\
+181 & Gradient boosting & T0 raw & n\_trees M & 100 & 0.0837 & 0.1867 & 0.0147 & 0.526 & \\
+182 & Gradient boosting & T0 raw & n\_trees M & 250 & 0.0490 & 0.1916 & 0.0133 & 0.513 & \\
+183 & Gradient boosting & T0 raw & n\_trees M & 500 & 0.0243 & 0.1991 & 0.0111 & 0.495 & \\
+184 & Gradient boosting & T1 PCA rotation & n\_trees M & 10 & 0.1991 & 0.2768 & 0.0331 & 0.312 & \\
+185 & Gradient boosting & T1 PCA rotation & n\_trees M & 25 & 0.1428 & 0.2154 & 0.0173 & 0.459 & \\
+186 & Gradient boosting & T1 PCA rotation & n\_trees M & 50 & 0.1106 & 0.1934 & 0.0138 & 0.511 & \\
+187 & Gradient boosting & T1 PCA rotation & n\_trees M & 100 & 0.0833 & \textbf{0.1903} & 0.0112 & 0.518 & \\
+188 & Gradient boosting & T1 PCA rotation & n\_trees M & 250 & 0.0469 & 0.1961 & 0.0121 & 0.503 & \\
+189 & Gradient boosting & T1 PCA rotation & n\_trees M & 500 & 0.0217 & 0.2041 & 0.0123 & 0.482 & \\
+190 & Gradient boosting & T2 + linear index & n\_trees M & 10 & 0.1911 & 0.2657 & 0.0326 & 0.339 & \\
+191 & Gradient boosting & T2 + linear index & n\_trees M & 25 & 0.1355 & 0.2003 & 0.0196 & 0.494 & \\
+192 & Gradient boosting & T2 + linear index & n\_trees M & 50 & 0.1075 & \textbf{0.1808} & 0.0195 & 0.540 & \\
+193 & Gradient boosting & T2 + linear index & n\_trees M & 100 & 0.0845 & 0.1809 & 0.0185 & 0.540 & \\
+194 & Gradient boosting & T2 + linear index & n\_trees M & 250 & 0.0496 & 0.1898 & 0.0145 & 0.518 & \\
+195 & Gradient boosting & T2 + linear index & n\_trees M & 500 & 0.0241 & 0.2000 & 0.0116 & 0.493 & \\
+196 & Gradient boosting & T3 + regime distances & n\_trees M & 10 & 0.1937 & 0.2788 & 0.0342 & 0.308 & \\
+197 & Gradient boosting & T3 + regime distances & n\_trees M & 25 & 0.1359 & 0.2095 & 0.0117 & 0.473 & \\
+198 & Gradient boosting & T3 + regime distances & n\_trees M & 50 & 0.1050 & 0.1850 & 0.0131 & 0.531 & \\
+199 & Gradient boosting & T3 + regime distances & n\_trees M & 100 & 0.0802 & \textbf{0.1839} & 0.0130 & 0.533 & \\
+200 & Gradient boosting & T3 + regime distances & n\_trees M & 250 & 0.0456 & 0.1913 & 0.0119 & 0.514 & \\
+201 & Gradient boosting & T3 + regime distances & n\_trees M & 500 & 0.0217 & 0.1994 & 0.0116 & 0.494 & \\
+202 & GBM depth 1 & T0 raw & n\_trees M & 10 & 0.2303 & 0.3187 & 0.0440 & 0.211 & ext\\
+203 & GBM depth 1 & T0 raw & n\_trees M & 25 & 0.1847 & 0.2541 & 0.0284 & 0.367 & ext\\
+204 & GBM depth 1 & T0 raw & n\_trees M & 50 & 0.1537 & 0.2132 & 0.0172 & 0.464 & ext\\
+205 & GBM depth 1 & T0 raw & n\_trees M & 100 & 0.1334 & 0.1886 & 0.0179 & 0.522 & ext\\
+206 & GBM depth 1 & T0 raw & n\_trees M & 250 & 0.1173 & 0.1812 & 0.0194 & 0.540 & ext\\
+207 & GBM depth 1 & T0 raw & n\_trees M & 500 & 0.1057 & 0.1880 & 0.0163 & 0.523 & ext\\
+208 & GBM depth 2 & T0 raw & n\_trees M & 10 & 0.2076 & 0.2866 & 0.0380 & 0.289 & ext\\
+209 & GBM depth 2 & T0 raw & n\_trees M & 25 & 0.1565 & 0.2195 & 0.0205 & 0.450 & ext\\
+210 & GBM depth 2 & T0 raw & n\_trees M & 50 & 0.1286 & 0.1887 & 0.0179 & 0.523 & ext\\
+211 & GBM depth 2 & T0 raw & n\_trees M & 100 & 0.1095 & 0.1826 & 0.0174 & 0.536 & ext\\
+212 & GBM depth 2 & T0 raw & n\_trees M & 250 & 0.0824 & 0.1882 & 0.0160 & 0.523 & ext\\
+213 & GBM depth 2 & T0 raw & n\_trees M & 500 & 0.0574 & 0.1994 & 0.0121 & 0.495 & ext\\
+214 & GBM depth 5 & T0 raw & n\_trees M & 10 & 0.1730 & 0.2749 & 0.0329 & 0.317 & ext\\
+215 & GBM depth 5 & T0 raw & n\_trees M & 25 & 0.1004 & 0.2096 & 0.0126 & 0.473 & ext\\
+216 & GBM depth 5 & T0 raw & n\_trees M & 50 & 0.0606 & 0.1923 & 0.0108 & 0.513 & ext\\
+217 & GBM depth 5 & T0 raw & n\_trees M & 100 & 0.0348 & 0.1921 & 0.0131 & 0.513 & ext\\
+218 & GBM depth 5 & T0 raw & n\_trees M & 250 & 0.0100 & 0.1989 & 0.0127 & 0.497 & ext\\
+219 & GBM depth 5 & T0 raw & n\_trees M & 500 & 0.0016 & 0.2013 & 0.0137 & 0.492 & ext\\
+220 & GBM Huber loss & T0 raw & n\_trees M & 10 & 0.1971 & 0.2798 & 0.0400 & 0.307 & ext\\
+221 & GBM Huber loss & T0 raw & n\_trees M & 25 & 0.1401 & 0.2096 & 0.0183 & 0.474 & ext\\
+222 & GBM Huber loss & T0 raw & n\_trees M & 50 & 0.1105 & 0.1835 & 0.0165 & 0.535 & ext\\
+223 & GBM Huber loss & T0 raw & n\_trees M & 100 & 0.0873 & 0.1800 & 0.0154 & 0.543 & ext\\
+224 & GBM Huber loss & T0 raw & n\_trees M & 250 & 0.0563 & 0.1873 & 0.0157 & 0.524 & ext\\
+225 & GBM Huber loss & T0 raw & n\_trees M & 500 & 0.0312 & 0.1961 & 0.0135 & 0.503 & ext\\
+226 & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 0 & 0.1431 & 0.1658 & 0.0300 & 0.577 & ext\\
+227 & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 10 & 0.1337 & 0.1659 & 0.0303 & 0.576 & ext\\
+228 & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 25 & 0.1221 & 0.1665 & 0.0301 & 0.575 & ext\\
+229 & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 50 & 0.1073 & 0.1697 & 0.0304 & 0.566 & ext\\
+230 & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 100 & 0.0866 & 0.1749 & 0.0282 & 0.553 & ext\\
+231 & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 250 & 0.0514 & 0.1841 & 0.0215 & 0.531 & ext\\
+\midrule
+232 & KNN & Z0 raw & k & 1 & 0.0000 & 0.3331 & 0.0231 & 0.159 & \\
+233 & KNN & Z0 raw & k & 5 & 0.1224 & 0.2170 & 0.0159 & 0.447 & \\
+234 & KNN & Z0 raw & k & 15 & 0.1433 & \textbf{0.1994} & 0.0108 & 0.494 & \\
+235 & KNN & Z0 raw & k & 40 & 0.1570 & 0.2078 & 0.0069 & 0.473 & \\
+236 & KNN & Z0 raw & k & 80 & 0.1640 & 0.2226 & 0.0122 & 0.437 & \\
+237 & KNN & Z0 raw & k & 160 & 0.1774 & 0.2491 & 0.0292 & 0.371 & \\
+238 & KNN & Z1 PCA 90\% & k & 1 & 0.0000 & 0.3253 & 0.0294 & 0.175 & \\
+239 & KNN & Z1 PCA 90\% & k & 5 & 0.1247 & 0.2108 & 0.0168 & 0.465 & \\
+240 & KNN & Z1 PCA 90\% & k & 15 & 0.1437 & \textbf{0.1971} & 0.0130 & 0.500 & \\
+241 & KNN & Z1 PCA 90\% & k & 40 & 0.1562 & 0.2073 & 0.0069 & 0.474 & \\
+242 & KNN & Z1 PCA 90\% & k & 80 & 0.1639 & 0.2223 & 0.0112 & 0.437 & \\
+243 & KNN & Z1 PCA 90\% & k & 160 & 0.1769 & 0.2479 & 0.0286 & 0.374 & \\
+244 & KNN & Z2 K-means distances & k & 1 & 0.0000 & 0.3056 & 0.0365 & 0.224 & \\
+245 & KNN & Z2 K-means distances & k & 5 & 0.1178 & 0.2005 & 0.0238 & 0.490 & \\
+246 & KNN & Z2 K-means distances & k & 15 & 0.1424 & \textbf{0.1878} & 0.0218 & 0.521 & \\
+247 & KNN & Z2 K-means distances & k & 40 & 0.1544 & 0.2012 & 0.0111 & 0.489 & \\
+248 & KNN & Z2 K-means distances & k & 80 & 0.1651 & 0.2244 & 0.0151 & 0.434 & \\
+249 & KNN & Z2 K-means distances & k & 160 & 0.1798 & 0.2632 & 0.0394 & 0.341 & \\
+250 & KNN & Z3 core-5 poly2$\to$PCA & k & 1 & 0.0000 & 0.3196 & 0.0421 & 0.186 & \\
+251 & KNN & Z3 core-5 poly2$\to$PCA & k & 5 & 0.1220 & 0.1990 & 0.0236 & 0.491 & \\
+252 & KNN & Z3 core-5 poly2$\to$PCA & k & 15 & 0.1412 & \textbf{0.1941} & 0.0273 & 0.504 & \\
+253 & KNN & Z3 core-5 poly2$\to$PCA & k & 40 & 0.1546 & 0.2106 & 0.0125 & 0.464 & \\
+254 & KNN & Z3 core-5 poly2$\to$PCA & k & 80 & 0.1681 & 0.2446 & 0.0237 & 0.383 & \\
+255 & KNN & Z3 core-5 poly2$\to$PCA & k & 160 & 0.1889 & 0.2916 & 0.0625 & 0.274 & \\
+\end{longtable}

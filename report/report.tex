@@ -1,30 +1,268 @@
-% XeLaTeX report skeleton: sections A-F follow the Final Project PDF. Build: tectonic report.tex
+% Final report. Sections A-F follow the Final Project handout. Build from report/:  xelatex report.tex (twice)
+% Every number is taken from results/*.csv or from the executed notebooks/final_project.ipynb.
+% tables/cv_results_final.tex and tables/nn_cv_results.tex are generated from results/.
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
-\usepackage{amsmath,graphicx,booktabs,hyperref}
+\usepackage{amsmath,amssymb}
+\usepackage[no-math]{fontspec}
+\setmainfont{TeX Gyre Termes}
+\setsansfont{TeX Gyre Heros}
+\usepackage{graphicx,booktabs,longtable,array,caption,float}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
 \graphicspath{{../figures/}}
-\title{Forecasting Weekly Realised Volatility of the US Equity Market}
-\author{Steven Li \and Partner Name}
-\date{CS-UY 4563 Final Project, Fall 2026}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=3pt}
+\setlength{\parskip}{4pt}\setlength{\emergencystretch}{3em}
+\newcommand{\RV}{\mathrm{RV}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{\sffamily\bfseries Forecasting Weekly Realised Volatility of the US Equity Market}
+\author{Steven Li \and Xi Lu}
+\date{CS-UY 4563 Introduction to Machine Learning, New York University\\[2pt]Final Project, Fall 2026}
+
 \begin{document}
 \maketitle
 
+%======================================================================
 \section*{A. Abstract}
-TODO (write last): task, method, best model with its test MSE, conclusion.
+%======================================================================
+We predict next week's log realised volatility of the US stock market from weekly features built from daily Fama--French factor returns, the VIX and two yield spreads (1,893 weeks, March 1990 to September 2026). Models are selected by walk-forward cross-validation on 1990--2018 and evaluated once on 2019--2026. We compare the linear regression family (ridge and robust or sparse variants over six feature spaces), K-nearest neighbours, three neural networks (MLP, CNN and a GRU-based RNN) and tree ensembles against the HAR benchmark from the volatility literature. The selected model is a least-absolute-deviation linear regression on the standardised raw features. It reaches a validation MSE of 0.164 and a test MSE of 0.164 on $\log\RV$, which is 25\% below HAR-OLS (0.219) and 43\% below the random walk (0.289). The best networks come close on validation (CNN 0.173, RNN 0.174) but lose more on the test set (RNN 0.183, CNN 0.192, MLP 0.221). Nonlinear models add variance without finding much nonlinearity: the predictable part of volatility is close to linear in log volatility and the VIX, and the remaining errors are shocks that past prices do not announce, such as the onset of COVID in February and March 2020.
 
-\section{Introduction}
-TODO: data sources (Ken French, FRED), sample size, features, target $y_t=\log RV_{t+1}$; why volatility rather than returns.
+%======================================================================
+\section*{B. Introduction}
+%======================================================================
+\paragraph{Task.} This is a regression problem on a weekly time series. Using only information available at the close of week $t$, we predict next week's log realised volatility of the US stock market,
+\[
+y_t=\log \RV_{t+1},\qquad \RV_{t+1}=\sqrt{\frac{252}{n_{t+1}}\sum_{d\in t+1} r_d^2},
+\]
+where $r_d$ is the daily market return (Mkt-RF plus RF) and $n_{t+1}$ is the number of trading days in week $t+1$. Weeks run Monday to Friday and are indexed by their Friday; weeks with fewer than three trading days are dropped, and rolling windows never bridge a dropped week.
 
-\section{Exploratory Data Analysis}
-TODO: RV vs $\log$ RV, feature--target relationships, correlation matrix, PCA. State how each finding drives preprocessing.
+\paragraph{Why it is interesting.} Volatility drives risk management (Value-at-Risk scales with it), option pricing and volatility-targeting portfolios. Unlike returns, volatility is strongly predictable because it clusters: calm weeks follow calm weeks and turbulent weeks follow turbulent weeks (Figure~\ref{fig:rv}). The standard benchmark in the literature is the HAR model of Corsi (2009), a linear regression on past RV at three horizons. We ask whether the models of this course, given a richer set of predictors, beat it, and whether nonlinear models find structure that a linear model misses.
 
-\section{Modeling}
-TODO: Ridge, KNN, MLP; feature spaces Z0--Z3; regularisation grids and why.
+\paragraph{Dataset.} We built the dataset ourselves from public daily data: the Fama/French five factors and the momentum factor from the Kenneth R.\ French Data Library, and the VIX close (\code{VIXCLS}), the term spread (\code{T10Y3M}) and the credit spread (\code{BAA10Y}) from FRED. Every input file is pinned and checksummed, and the same version is mirrored on Hugging Face (\code{Steven10429/vol-forecast-data}) and Kaggle (\code{lishuyu/vol-forecast-data}). The weekly table has 1,893 weeks: 1,489 for training and validation (1990--2018) and 404 for testing (2019 onward, which includes the 2020 COVID shock).
 
-\section{Results}
-TODO: 72-row results table (train/val MSE and $R^2$); validation MSE vs regularisation, one figure per model.
+\paragraph{Features.} Each week has 14 core features and two optional macro spreads (Table~\ref{tab:features}). An automated check confirms that the target equals next week's \code{lrv\_1w} and that rebuilding the features from daily data truncated at a given Friday reproduces the stored values, so no feature uses data after week $t$.
 
-\section{Analysis}
-TODO: test score of the final model (evaluated once), residuals vs VIX, 2020 residuals, bias--variance discussion, limitations.
+\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Features. All use data up to and including week $t$.}\label{tab:features}
+\begin{tabular}{@{}lll@{}}\toprule
+Feature & Definition & Intuition\\\midrule
+\code{lrv\_1w}, \code{lrv\_4w}, \code{lrv\_12w} & $\log\RV_t$ and its 4- and 12-week means & HAR terms: persistence at three horizons\\
+\code{lvix} & log VIX close on the last trading day & market's 30-day expectation\\
+\code{vrp} & $(\mathrm{VIX}_t/100)^2-\RV_t^2$ & variance risk premium\\
+\code{ret\_1w}, \code{ret\_4w} & compounded market return, 1 and 4 weeks & recent moves\\
+\code{neg\_ret\_1w} & $\min(\code{ret\_1w},0)$ & leverage effect (asymmetry)\\
+\code{max\_abs\_ret} & largest $|r_d|$ in week $t$ & single-day shock\\
+\code{lrv\_smb} \dots\ \code{lrv\_mom} & weekly log RV of five style factors & cross-sectional stress\\
+\code{term\_spread}, \code{credit\_spread} & T10Y3M and BAA10Y at week end (optional) & macro regime\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{rv_timeseries.png}
+\caption{Weekly realised volatility of the US equity market, 1990--2026. The shaded region is the test period.}\label{fig:rv}
+\end{figure}
+
+%======================================================================
+\section*{C. Exploratory and Unsupervised Analysis}
+%======================================================================
+Every statistic in this section uses the training period 1990--2018 only, so the test period plays no part in any decision.
+
+\paragraph{Missing values.} The processed table has no missing values. Days without market or VIX data are dropped and the FRED spreads are forward-filled when the daily panel is built; weeks whose rolling windows or target are incomplete are then dropped. The one irregular gap ends on 2001-12-07; those weeks were dropped, not bridged. No imputer is needed at the modelling stage.
+
+\paragraph{Target and distributions.} Realised volatility in levels is strongly right-skewed (skewness 2.75), while $\log\RV$ is close to normal (skewness 0.15, nearly straight QQ plot; Figure~\ref{fig:target}). We therefore model $\log\RV$ and measure error as MSE on the log scale; a squared loss on RV in levels would be dominated by a handful of crisis weeks. The \code{lrv\_*} features and \code{lvix} are already on a log scale and roughly symmetric. The heavy-tailed features are \code{vrp} (training kurtosis about 90, driven by a few crisis weeks), \code{neg\_ret\_1w}, \code{max\_abs\_ret}, \code{credit\_spread} and the two return features.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{eda_target.png}
+\caption{Left: the target over time (grey is the test period). Middle: RV in levels. Right: QQ plot of $\log\RV$.}\label{fig:target}
+\end{figure}
+
+\paragraph{Feature--target relationships.} The strongest single predictors are \code{lvix} ($r=0.72$), \code{lrv\_4w} (0.65), \code{lrv\_12w} (0.62), \code{lrv\_1w} (0.59) and \code{max\_abs\_ret} (0.58), in line with the HAR and implied-volatility literature. The return features are negatively correlated with the target (\code{neg\_ret\_1w} $-0.42$, \code{ret\_4w} $-0.38$): volatility rises after declines. A binned-mean curve is steep on the negative-return side and nearly flat on the positive side, so the relationship is asymmetric, which is why \code{neg\_ret\_1w} is kept as a separate feature and why nonlinear models are worth trying. For \code{vrp} the Pearson correlation is $-0.05$ but the Spearman correlation is $+0.18$: a few extreme weeks flip the sign of the linear correlation.
+
+\paragraph{Collinearity.} The volatility block is highly inter-correlated: \code{lrv\_4w}--\code{lrv\_12w} and \code{lrv\_1w}--\code{max\_abs\_ret} both have $r=0.88$, and \code{lvix} correlates 0.75--0.85 with the HAR terms. The largest variance inflation factor is 12.2 (\code{max\_abs\_ret}); the HAR terms and \code{lvix} are between 6 and 8. OLS coefficients are therefore unstable, which motivates ridge, Lasso and Elastic Net and the dimension-reduction regressions (PCR, PLS). No pair is fully redundant, so no feature is dropped by hand.
+
+\paragraph{Preprocessing.} Feature scales differ widely (returns around 0.02, spreads between 1 and 3, log RV around $-2$), and ridge, Lasso, KNN and PCA are all scale-sensitive, so every pipeline starts with a \code{StandardScaler}. We also tested a Yeo--Johnson power transform on the six heavy-tailed features. It lowers their kurtosis sharply (for example \code{vrp} from 89.7 to 38.3), but under walk-forward CV ridge scores 0.1659 with the transform against 0.1645 with scaling only, so it is not used by default. Every scaler, polynomial, spline, PCA or K-means step sits inside an sklearn \code{Pipeline} and is fitted on the training fold only.
+
+\paragraph{Unsupervised analysis: PCA.} On the standardised training features, the first principal component is a roughly equal-weighted combination of the volatility block, an overall volatility level. Its correlation with the target is 0.70, almost the same as \code{lvix} alone, and every later component among the first five correlates at most 0.14 in absolute value. Yet it takes 6, 9 and 11 components to reach 80\%, 90\% and 95\% of the variance. The high-variance directions are not the predictive ones, so we expected PCR to need more components than PLS and chose the number of components by CV, not by a variance threshold. PCA is also used as a feature transformation for ridge, KNN and the networks, and K-means centroid distances (a second unsupervised method) are used as a transformation for KNN.
+
+%======================================================================
+\section*{D. Supervised Modelling}
+%======================================================================
+\paragraph{Protocol.} The split is time-ordered with no shuffling: a development set (1990--2018) and a test set (2019 onward). Model selection uses walk-forward \code{TimeSeriesSplit(n\_splits=5, gap=1)} on the development set: each fold trains on the past and validates on the next 250 weeks, about five years (training sizes 250, 500, 750, 1,000 and 1,250 weeks). Shuffling would let a model see 2009 when predicting 2008. For every configuration we record training and validation MSE, MAE and $R^2$ on $\log\RV$, averaged over the five folds. Validation $R^2$ is out-of-sample, measured against the training-fold mean. The test set is evaluated once, after every family has been selected.
+
+\paragraph{Baselines.} The training mean ($R^2_{\mathrm{oos}}=0$ by construction, validation MSE 0.406), the random walk $\hat y_t=\log\RV_t$ (0.286), and HAR-OLS, an unregularised regression on \code{lrv\_1w}, \code{lrv\_4w} and \code{lrv\_12w} (0.200, $R^2_{\mathrm{oos}}=0.48$).
+
+\subsection*{D.1 Linear regression family}
+Ridge regression minimises $\lVert y-Z\beta\rVert^2+\lambda\lVert\beta\rVert^2$ in a feature space $Z=\phi(X)$. The same six values $\lambda\in\{10^{-1},10^{0},\dots,10^{4}\}$ are used in every space so that the curves are comparable, and each space is standardised again after the map so that one $\lambda$ penalises all coordinates equally. The feature spaces are:
+\begin{itemize}
+\item \textbf{Z0 raw}: the 14 standardised core features (no transformation).
+\item \textbf{Z1 poly2}: all squares and pairwise interactions (119 dimensions), to capture the leverage asymmetry and interactions between the VIX and persistence.
+\item \textbf{Z2 poly3}: degree-3 polynomial (679 dimensions), to locate where overfitting starts.
+\item \textbf{Z3 PCA5$\to$poly2}: PCA to five components, then degree 2 (20 dimensions), which removes the collinearity first and adds curvature cheaply.
+\item \textbf{Z4 cubic splines}: per-feature cubic B-splines with six quantile knots and linear extrapolation (112 dimensions), flexible additive curves.
+\item \textbf{Z5 random Fourier}: 500 random Fourier features approximating an RBF kernel with $\gamma=0.02$.
+\end{itemize}
+We also fitted variants of the linear model that change the penalty or the loss, each over six regularisation values: Lasso and Elastic Net ($\rho=0.5$) in Z0 and Z4; Huber loss, least absolute deviation (LAD, median regression with an L1 penalty) and feasible weighted least squares in Z0 and Z4; exact RBF kernel ridge; and principal component regression and partial least squares with $k\in\{1,2,3,5,8,14\}$ components. The methods outside the lecture list were approved by Prof.\ Sellie by email on 8 November 2026. This gives 114 counted linear configurations.
+
+\subsection*{D.2 K-nearest neighbours}
+KNN has no explicit penalty; the number of neighbours controls complexity ($k=1$ has the lowest bias and highest variance; large $k$ is smooth and biased). We use $k\in\{1,5,15,40,80,160\}$, Euclidean distance and uniform weights; the first training fold has 250 weeks, so $k\le160$ is always feasible. Because KNN depends entirely on distances, its transformations change the geometry instead of adding capacity:
+\begin{itemize}
+\item \textbf{Z0 raw}: 14 standardised features. The course baseline ($k=5$, Euclidean, uniform) is the $k=5$ row of this space.
+\item \textbf{Z1 PCA 90\%}: PCA keeping 90\% of the variance, so that correlated RV lags do not count several times in the distance.
+\item \textbf{Z2 K-means distances}: distances to 10 K-means centroids fitted on the training fold, which describe each week by the market regime it resembles.
+\item \textbf{Z3 core-5 poly2$\to$PCA}: five key features (\code{lrv\_1w}, \code{lrv\_4w}, \code{lrv\_12w}, \code{lvix}, \code{neg\_ret\_1w}), degree 2, then PCA 90\%.
+\end{itemize}
+This gives $4\times6=24$ KNN models.
+
+\subsection*{D.3 Neural networks}
+All three networks see the same information: the feature vectors of the last eight weeks (16 features from the shared weekly table), and they have a similar number of weights (about 5,000 to 13,000) so that differences come from the architecture and not from capacity.
+\begin{itemize}
+\item \textbf{MLP}: the $8\times d$ window is flattened and passed through two hidden layers (64 and 32 units, ReLU).
+\item \textbf{CNN}: two \code{Conv1d} layers (32 channels, kernel size 3) slide along time, followed by a dense layer of 32 units.
+\item \textbf{RNN}: one GRU layer with 32 hidden units reads the window week by week; the last hidden state feeds a dense layer of 32 units.
+\end{itemize}
+Each network is trained on three input representations: \textbf{raw} (the log columns are exponentiated back to RV and VIX levels), \textbf{logged} (volatility features in logs, plus $\log$ of \code{max\_abs\_ret}) and \textbf{PCA} (the logged representation projected on the components that explain 90\% of its variance, nine inputs per week). Each is trained with four regularisation settings: none, L1 ($\lambda_1=10^{-3}$ on the weights), L2 ($\lambda_2=10^{-2}$) and dropout ($p=0.3$ after every hidden layer). That is $3\times3\times4=36$ networks. Training uses Adam (learning rate $3\times10^{-4}$, batches of 64, at most 500 epochs) with the target standardised on the training fold. Early stopping with a patience of 30 epochs uses the last 15\% of each training fold, so the validation fold is never used to pick the epoch.
+
+\subsection*{D.4 Tree-based methods (additional)}
+Trees are not on the lecture list, so we report them as an additional family beside the three above. We fitted a cost-complexity-pruned regression tree (six values of the pruning parameter $\alpha$), a random forest (300 trees, six values of \code{max\_features}) and gradient boosting (learning rate 0.05, depth 3, six values of the number of trees $M$ from 10 to 500), each in four spaces: raw, PCA rotation, raw plus a linear index (the prediction of a ridge regression fitted on the training fold, appended as one column) and raw plus regime distances. This gives 72 tree models, plus 30 boosting extensions (tree depth, Huber loss, and boosting that starts from the ridge fit) that are not counted.
+
+%======================================================================
+\section*{E. Results}
+%======================================================================
+Table~\ref{tab:best} gives the best regularisation value of every model in every feature space, with training and validation metrics. The full tables with every configuration are in the appendix (Tables~\ref{tab:nn} and~\ref{tab:fullfinal}).
+
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{4.5pt}
+\caption{Best regularisation value per model and feature space (walk-forward CV, 1990--2018, MSE on $\log\RV$). sd is the standard deviation across the five folds.}\label{tab:best}
+\begin{tabular}{@{}lllrrrr@{}}\toprule
+Model & Feature space & Best value & Train MSE & Val.\ MSE & sd & Val.\ $R^2$\\\midrule
+Training mean & -- & -- & 0.3003 & 0.4061 & 0.0712 & 0.000\\
+Random walk & -- & -- & 0.2698 & 0.2856 & 0.0648 & 0.264\\
+HAR-OLS & -- & -- & 0.1730 & 0.2005 & 0.0508 & 0.485\\\midrule
+Ridge & Z0 raw & $\lambda=10$ & 0.1431 & 0.1658 & 0.0300 & 0.577\\
+Ridge & Z1 poly2 & $\lambda=10^2$ & 0.1309 & 0.1846 & 0.0216 & 0.531\\
+Ridge & Z2 poly3 & $\lambda=10^3$ & 0.1401 & 0.3309 & 0.1603 & 0.170\\
+Ridge & Z3 PCA5$\to$poly2 & $\lambda=10$ & 0.1416 & 0.1772 & 0.0305 & 0.544\\
+Ridge & Z4 cubic splines & $\lambda=10^3$ & 0.1390 & 0.1747 & 0.0264 & 0.555\\
+Ridge & Z5 random Fourier & $\lambda=10^3$ & 0.1330 & 0.1806 & 0.0179 & 0.542\\
+LAD (median) & Z0 raw & $\lambda=0.01$ & 0.1443 & \textbf{0.1639} & 0.0324 & 0.581\\
+Huber & Z0 raw & $\lambda=100$ & 0.1438 & 0.1649 & 0.0330 & 0.579\\
+Elastic Net & Z0 raw & $\lambda=0.01$ & 0.1434 & 0.1650 & 0.0295 & 0.579\\
+Lasso & Z0 raw & $\lambda=0.003$ & 0.1432 & 0.1652 & 0.0291 & 0.578\\
+Kernel ridge (RBF) & $\gamma=0.02$ & $\lambda=1$ & 0.1428 & 0.1783 & 0.0328 & 0.541\\\midrule
+KNN & Z0 raw & $k=15$ & 0.1433 & 0.1994 & 0.0108 & 0.494\\
+KNN & Z1 PCA 90\% & $k=15$ & 0.1437 & 0.1971 & 0.0130 & 0.501\\
+KNN & Z2 K-means distances & $k=15$ & 0.1424 & \textbf{0.1878} & 0.0218 & 0.521\\
+KNN & Z3 core-5 poly2$\to$PCA & $k=15$ & 0.1412 & 0.1941 & 0.0273 & 0.504\\\midrule
+MLP & raw & dropout & 0.1260 & 0.1788 & 0.0408 & --\\
+CNN & PCA & L1 & 0.1244 & \textbf{0.1728} & 0.0395 & --\\
+RNN (GRU) & logged & L2 & 0.1373 & 0.1737 & 0.0318 & --\\\midrule
+Regression tree & T2 + linear index & $\alpha=0.003$ & 0.1320 & 0.1896 & 0.0287 & 0.513\\
+Random forest & T2 + linear index & \code{max\_features} $=0.25$ & 0.0753 & \textbf{0.1715} & 0.0250 & 0.561\\
+Gradient boosting & T2 + linear index & $M=50$ & 0.1075 & 0.1808 & 0.0196 & 0.540\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Ridge (Figure~\ref{fig:ridge}).} In the raw space the curve is flat for $\lambda\le100$: with at least 250 and up to 1,250 training weeks and 14 features there is little variance to remove, and the penalty only matters once it is large enough to underfit ($\lambda\ge10^3$, where training and validation error rise together). The four high-dimensional spaces (Z1, Z2, Z4, Z5) overfit badly at small $\lambda$: training MSE drops to between 0.04 and 0.12 while validation MSE explodes, up to 33.9 for the cubic polynomial at $\lambda=0.1$. Increasing $\lambda$ closes the gap and each of these curves has a U-shaped minimum around $\lambda=10^2$ to $10^3$. The 20-dimensional Z3 never overfits much. Even at their best, none of the nonlinear spaces beats the raw linear model (0.166): splines 0.175, PCA5$\to$poly2 0.177, random Fourier 0.181, poly2 0.185, poly3 0.331.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{ridge_curves.png}
+\caption{Ridge: MSE against $\lambda$ in the six feature spaces. Solid lines are validation, dashed lines are training.}\label{fig:ridge}
+\end{figure}
+
+\paragraph{KNN (Figure~\ref{fig:knn}).} At $k=1$ the model memorises the training set (training MSE 0) and has its worst validation error (0.31 to 0.33). All four spaces reach their minimum at $k=15$; beyond that the forecasts become too smooth and both errors rise. The course baseline (raw, $k=5$) scores 0.217, and the best KNN is the K-means-distance space at $k=15$ (0.188).
+
+\paragraph{Neural networks (Figure~\ref{fig:nn} and Table~\ref{tab:nn}).} The 36 networks lie between 0.173 and 0.204. Averaged over the other two factors, the regulariser matters most: 0.189 with no penalty, 0.180 with L1, 0.179 with L2 and 0.186 with dropout. The architecture comes second (CNN 0.179, MLP 0.183, RNN 0.189) and the input representation barely matters (PCA 0.183, raw 0.184, logged 0.185). The RNN gains most from an explicit penalty (logged inputs: 0.204 with none, 0.174 with L2); dropout is the best setting only for the MLP on raw and logged inputs.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.6\linewidth]{knn_curves.png}
+\caption{KNN: MSE against $k$ in the four feature spaces (x-axis reversed so that complexity increases to the right). Solid lines are validation, dashed lines are training.}\label{fig:knn}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{nn_val_mse_vs_regularisation.png}
+\caption{Neural networks: validation MSE against the regulariser, one panel per architecture and one line per input representation. Dashed lines are training MSE.}\label{fig:nn}
+\end{figure}
+
+\paragraph{Trees.} A fully grown tree has zero training error and a validation MSE of about 0.35, worse than the random walk. Pruning brings it to 0.19--0.22. Averaging 300 trees removes most of the variance (random forest 0.172--0.188 across spaces), and boosting follows an early-stopping curve with its minimum at 50 to 100 trees. The linear-index feature helps all three tree models, because a smooth linear trend otherwise costs a tree many splits.
+
+%======================================================================
+\section*{F. Conclusion and Analytical Discussion}
+%======================================================================
+\paragraph{Model selection.} On validation, the eight best linear configurations are all in the raw space and within 0.003 of each other (LAD 0.1639 to PCR and PLS 0.1664). The selected model is the one with the lowest validation MSE, LAD with $\lambda=0.01$ in Z0. Its margin over plain ridge ($\lambda=10$, 0.1658) is far smaller than the fold-to-fold standard deviation of about 0.03, so any raw-space linear model would be an equally defensible choice. For the other families we carry the best configuration of each to the test set: KNN on K-means distances with $k=15$, the three networks of Table~\ref{tab:best}, and the random forest with the linear index.
+
+\paragraph{Test performance.} Each selected configuration was refitted on the full development set and scored once on the 404 test weeks from January 2019 to September 2026 (Table~\ref{tab:test} and Figure~\ref{fig:key}). These are test results, separate from the validation results above.
+
+\begin{table}[H]\centering\small
+\caption{Validation and test performance of the selected configuration of every family. Test $R^2$ is measured against the development-set mean.}\label{tab:test}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Model & Val.\ MSE & Test MSE & Test MAE & Test $R^2$\\\midrule
+Linear: LAD, Z0 raw, $\lambda=0.01$ & 0.1639 & \textbf{0.1638} & 0.3086 & 0.509\\
+Random forest, T2, \code{max\_features} $=0.25$ & 0.1715 & 0.1671 & 0.3157 & 0.499\\
+RNN (GRU), logged, L2 & 0.1737 & 0.1829 & 0.3257 & 0.452\\
+CNN, PCA, L1 & 0.1728 & 0.1917 & 0.3360 & 0.426\\
+KNN, Z2 K-means distances, $k=15$ & 0.1878 & 0.1947 & 0.3421 & 0.416\\
+MLP, raw, dropout & 0.1788 & 0.2208 & 0.3636 & 0.339\\\midrule
+HAR-OLS (baseline) & 0.2005 & 0.2188 & 0.3676 & 0.345\\
+Random walk (baseline) & 0.2856 & 0.2888 & 0.4169 & 0.135\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.72\linewidth]{final_key_findings.png}
+\caption{Validation and test MSE of the selected model of every family and of the two baselines.}\label{fig:key}
+\end{figure}
+
+\paragraph{What helped: information, not flexibility.} Every selected model beats HAR-OLS on validation. The gain comes from adding the VIX, recent returns and the factor volatilities to the HAR terms: ridge on the raw features is 17\% below HAR-OLS on validation, and the selected model is 25\% below it on the test set. Three separate experiments say that there is little nonlinearity left to find. First, nonlinear feature maps for the linear model (polynomials, splines, random Fourier features, the RBF kernel) lower the training error but end up 5\% to 11\% worse on validation after regularisation, and far worse for the cubic polynomial. Second, tree ensembles find nonlinearities and interactions on their own, yet the best of them, the random forest, is about 5\% worse than the selected linear model on validation. Third, when gradient boosting starts from the ridge fit, ten trees change nothing (0.1658) and every further tree makes validation error worse (0.170 at 50 trees, 0.184 at 250): the trees fit noise in the linear model's residuals.
+
+\paragraph{Feature transformations.} For the linear model, no transformation helped. The polynomial maps fail for a specific reason: a few validation weeks have a feature far outside the training range, almost always \code{vrp} (a $z$-score of 14 in October 1997 and 23 in October 2008), and a polynomial raises that $z$-score to the second or third power. Clipping each feature to its training-fold 1st--99th percentile before the map removes most of the explosion (poly3 at its best $\lambda$: 0.331 to 0.193), which confirms the diagnosis, but still does not beat the raw model. For KNN the transformation does help: K-means regime distances give a better notion of similarity than Euclidean distance over 14 correlated features (0.188 against 0.199 at $k=15$). For the networks the representation matters less than the regulariser.
+
+\paragraph{Overfitting, underfitting and the bias--variance trade-off.} The high-variance cases are the cubic polynomial at small $\lambda$, KNN with $k=1$, the unpruned tree and the unregularised RNN; in each, training error is near its minimum while validation error is at its worst, and regularisation closes the gap. The high-bias cases are ridge with $\lambda\ge10^3$ in the raw space, KNN with $k\ge80$, and PCA5$\to$poly2, where compressing to five components first discards signal so that the space is worse than raw at every $\lambda$; there, training and validation error rise together. Measured on a common axis of effective degrees of freedom, most ridge spaces reach their minimum validation error between about 15 and 65 effective parameters. The loss and penalty variants (Huber, LAD, weighted least squares, Lasso, Elastic Net, PLS) all tie with ridge within fold noise, which matches the diagnostics: after the log transform the HAR residuals are only mildly heavy-tailed (excess kurtosis 0.88) and their squared size is unrelated to the volatility level.
+
+\paragraph{From validation to test.} The linear model (0.164 to 0.164) and the random forest (0.172 to 0.167) generalise as validated. The networks degrade more: MLP 0.179 to 0.221, CNN 0.173 to 0.192, RNN 0.174 to 0.183. Each has thousands of weights fitted on about 1,500 weeks with a single seed, and each was picked as the best of 12 noisy configurations, so its validation score is optimistic. The MLP ends slightly behind HAR-OLS on the test set. The test ranking is linear, random forest, RNN, CNN, KNN, HAR-OLS, MLP, random walk.
+
+\paragraph{Where the models fail.} On the walk-forward validation predictions, all models make their largest errors in the same weeks: sudden jumps that past data do not announce (October 1997, February 2007, February 2018) and unusually calm holiday weeks, which are over-predicted. The clearest difference between families is in crises. In September 2008 to March 2009 the validation MSE is 0.146 for the linear model, 0.300 for the random forest and 0.482 for KNN. The highest forecast the forest produced in that period was $\log\RV=-0.95$ against an actual peak of 0.06, while the linear model reached 0.08. Trees and KNN predict averages of training targets and so cannot extrapolate beyond what they have seen; polynomials extrapolate too aggressively; the linear model sits between the two, which is why it wins in crises.
+
+On the test set (Figure~\ref{fig:test}), the selected model's MSE is 0.329 in the 19 weeks from February to June 2020 and 0.156 in the rest of the period. Its largest under-predictions are the weeks ending 28 February and 13 March 2020 (actual RV of 45\% and 119\% against forecasts of 11\% and 31\%) and the week ending 4 April 2025 (56\% against 18\%). Its largest over-predictions are calm weeks after turbulent periods, such as the weeks ending 13 August 2021 and 25 December 2020. Across VIX quintiles the error is fairly even (between 0.12 and 0.21).
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.86\linewidth]{final_test_residuals.png}
+\caption{Selected model on the test period: forecasts against actual $\log\RV$, residuals over time, and error by VIX regime.}\label{fig:test}
+\end{figure}
+
+\paragraph{Limitations and next steps.}
+\begin{itemize}
+\item The networks use one seed per fit and one strength per regulariser. Averaging over seeds and sweeping the strength for the selected configurations would show how much of the differences among the networks is noise.
+\item The linear, tree and KNN experiments rebuild the 14 core features from the raw daily files (1,501 development weeks), while the networks use the shared 16-feature table (1,489 development weeks) and drop the first seven weeks for the lookback window. Both cover the same 404 test weeks, but the validation numbers are not on identical samples; the baselines differ by less than 0.001 between the two (HAR-OLS 0.2005 and 0.2007).
+\item Point forecasts are good, but tail forecasts are not: a linear 90\% quantile regression is exceeded in about 15\% of validation weeks instead of 10\%, mainly in early folds that train on the calm early 1990s.
+\item Shocks are not forecastable from past prices. Event or news features, or intraday data, would be needed to anticipate them, and longer-memory or regime features could reduce the under-prediction that persists for several weeks after a spike.
+\end{itemize}
+
+\paragraph{Conclusion.} With the VIX, recent returns and factor volatilities added to the HAR terms, a regularised linear model on the raw standardised features forecasts next week's $\log\RV$ with a test MSE of 0.164, a quarter below the HAR benchmark, and none of the nonlinear feature maps, KNN, tree ensembles or neural networks we tried improves on it.
+
+\paragraph{Contributions.} Steven Li: data pipeline and leakage checks, exploratory and unsupervised analysis, neural networks. Xi Lu: linear regression family, tree-based methods, KNN. Model selection, the test evaluation and this report were done jointly.
+
+\paragraph{AI use.} Code in the project notebook and the text of this report were drafted with the help of an AI assistant (Claude, Anthropic) and were reviewed, run and checked by the authors.
+
+\paragraph{References.}
+F.\ Corsi (2009). A simple approximate long-memory model of realized volatility. \emph{Journal of Financial Econometrics} 7(2), 174--196.\\
+K.\ R.\ French. Data Library, Fama/French 5 factors (2x3) and momentum factor, daily. \url{https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html}\\
+Federal Reserve Bank of St.\ Louis. FRED series VIXCLS, T10Y3M, BAA10Y. \url{https://fred.stlouisfed.org/}
+
+%======================================================================
+\newpage
+\section*{Appendix: full results tables}
+%======================================================================
+\begin{table}[H]\centering\small
+\caption{All 36 neural networks (walk-forward CV on 1990--2018, mean over five folds, MSE on $\log\RV$). Inputs is the number of features per week in the eight-week window; Epochs is the mean early-stopping epoch. Bold: best configuration of each architecture.}\label{tab:nn}
+\begin{tabular}{@{}lllrrrrr@{}}\toprule
+Method & Representation & Regulariser & Inputs & Epochs & Train MSE & Val.\ MSE & sd\\\midrule
+\input{tables/nn_cv_results.tex}
+\end{tabular}
+\end{table}
+
+{\footnotesize\setlength{\tabcolsep}{2.4pt}
+\input{tables/cv_results_final.tex}
+}
 
 \end{document}
