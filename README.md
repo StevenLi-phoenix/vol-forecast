@@ -42,14 +42,23 @@ All features use data up to week *t* only.
 
 ## Models and feature spaces
 
-3 models × 4 feature spaces × 6 regularisation values = 72 models. The pipelines (`src/transforms.py`) and the grid (`src/evaluate.py`) are interfaces only for now.
+Each approach is trained on the untransformed features plus three feature transformations, each with at least 6 regularisation values. The pipelines (`src/transforms.py`) and the grid (`src/evaluate.py`) are interfaces only for now; the models live in the notebooks.
 
-| Space | Ridge (λ = 1e-3 … 100) | KNN (k = 1, 5, 15, 40, 80, 160) | MLP (α = 1e-5 … 1) |
-|---|---|---|---|
-| Z0 | 14 standardised features | 14 standardised features | 1 hidden layer (64) |
-| Z1 | quadratic polynomial (119 dims) | PCA, 90% variance | 2 hidden layers |
-| Z2 | cubic polynomial (679 dims) | K-means distances (8 clusters) | 3 hidden layers |
-| Z3 | PCA → quadratic polynomial | core 5 features → quadratic → PCA | quadratic input + 2 hidden layers |
+| Space | Ridge (λ = 1e-3 … 100) | KNN (k = 1, 5, 15, 40, 80, 160) |
+|---|---|---|
+| Z0 | 14 standardised features | 14 standardised features |
+| Z1 | quadratic polynomial (119 dims) | PCA, 90% variance |
+| Z2 | cubic polynomial (679 dims) | K-means distances (8 clusters) |
+| Z3 | PCA → quadratic polynomial | core 5 features → quadratic → PCA |
+
+The neural networks (`notebooks/neural_network.ipynb`) use an L2 penalty λ ∈ {0, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1}, no early stopping and 3 seeds per configuration (64 models). The notebook first shows that the earlier 8-week, 10k-weight MLP overfit, which is why the inputs are the current week (MLP) or a short window (CNN):
+
+| Space | MLP (16 hidden units) | CNN (8 channels, kernel 3 weeks) |
+|---|---|---|
+| Z0 | current week, 16 features, 1 hidden layer | last 4 weeks, 1 conv + 1 dense layer |
+| Z1 | 2 hidden layers | 2 conv layers |
+| Z2 | PCA inputs (90% variance) | PCA inputs (90% variance) |
+| Z3 | 4-week lag window | 8-week window |
 
 Every transform sits inside the `Pipeline`, so it is fitted on training folds only. The test set is evaluated once, after model selection.
 
@@ -122,8 +131,8 @@ src/
 scripts/         build_dataset.py, plot_rv.py
 notebooks/       final_project.ipynb (executed submission, sections A–F; merges EDA, linear_trees and neural_network,
                  runs the one-time 2019+ test evaluation)
-                 neural_network.ipynb (MLP/CNN/RNN × raw/logged/PCA × none/L1/L2/dropout grid;
-                 writes results/nn_cv_results.csv and figures/nn_val_mse_vs_regularisation.png)
+                 neural_network.ipynb (overfitting diagnosis of the earlier 8-week MLP, then MLP/CNN × 4 spaces
+                 × 8 L2 values; writes results/nn_cv_results.csv and figures/nn_*.png)
 report/          report.tex (XeLaTeX skeleton)
 slides/          outline.md
 tests/           pytest suite

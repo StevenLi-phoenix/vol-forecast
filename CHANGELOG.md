@@ -4,7 +4,12 @@ All notable changes to this project are documented here, following [Keep a Chang
 
 ## [Unreleased] - 2026-11-01
 
+### Changed
+- `notebooks/neural_network.ipynb`: NN grid redone as MLP and CNN × (untransformed + 3 transformations) × 8 L2 values = 64 models, 3 seeds, no early stopping; GRU dropped (not a course approach).
+- `notebooks/final_project.ipynb`: D.2, E.2 and the NN parts of F.1/F.3/F.6 follow the new grid; NN test refit with 3 seeds, earlier 8-week MLP kept as a reference row.
+
 ### Added
+- `notebooks/neural_network.ipynb` §7: overfitting diagnosis of the earlier 8-week MLP (capacity, learning curves, lookback and width sweeps, seed spread) with `figures/nn_overfit_*.png`.
 - `notebooks/final_project.ipynb`: executed A–F submission merging EDA, linear/tree/KNN and neural network notebooks, one-time test evaluation (2019+), test residual analysis and key-findings chart.
 - `notebooks/neural_network.ipynb`: 36-model grid (MLP/CNN/GRU × raw/logged/PCA × none/L1/L2/dropout) on walk-forward CV, baselines on the same folds, val-MSE-vs-regularisation figure, discussion and a locked test-set cell.
 - `torch` in `requirements.txt` for the neural network notebook.
