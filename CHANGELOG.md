@@ -9,6 +9,7 @@ All notable changes to this project are documented here, following [Keep a Chang
 - `scripts/nn_test_confusion.py`: refits the best λ of all 8 NN spaces on 1990–2018, scores 2019+ (`results/nn_best_per_space.csv`, `results/nn_test_predictions.csv`) and draws low/mid/high volatility-regime confusion matrices (`figures/nn_confusion_regimes.png`).
 
 ### Removed
+- HAR-OLS baseline from all notebooks, figures, `results/*.csv` and the README; the linear-model residual diagnostics now use plain OLS on all features.
 - `notebooks/EDA.ipynb`, `notebooks/final_project.ipynb`: Yeo-Johnson power-transform experiment (it was never used in any model); preprocessing is `StandardScaler` only.
 - `src/features.py` `assert_no_leakage`, its tests, the `build_dataset.py` call and the notebook leakage-check cells.
 

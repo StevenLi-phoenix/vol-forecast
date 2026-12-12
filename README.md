@@ -36,7 +36,7 @@ All features use data up to week *t* only.
 
 - Time-ordered split with no shuffling: training and validation on 1990–2018 with walk-forward `TimeSeriesSplit`, test on 2019 onward (shaded in the figure above).
 - Any scaler, polynomial, spline or PCA step belongs inside an sklearn `Pipeline` and is fitted on training folds only.
-- Baselines: random walk (`ŷ = log RV(t)`), HAR-OLS on `lrv_1w`/`lrv_4w`/`lrv_12w`, and the training mean.
+- Baselines: random walk (`ŷ = log RV(t)`) and the training mean.
 - Walk-forward CV with `TimeSeriesSplit(n_splits=5, gap=1)` (`gap=4` for a 4-week target); the main metric is MSE on log RV.
 
 ## Models and feature spaces
