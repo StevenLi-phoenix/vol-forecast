@@ -5,6 +5,7 @@ All notable changes to this project are documented here, following [Keep a Chang
 ## [Unreleased] - 2026-11-01
 
 ### Added
+- `scripts/compare_four_methods.py`: one table comparing Linear (LAD), Trees (random forest), MLP and CNN on train/val/test MSE (`results/four_methods_comparison.csv`) and a 10-class (decile) confusion matrix per method (`figures/confusion_{linear,trees,mlp,cnn}.png`).
 - `scripts/nn_test_confusion.py`: refits the best λ of all 8 NN spaces on 1990–2018, scores 2019+ (`results/nn_best_per_space.csv`, `results/nn_test_predictions.csv`) and draws low/mid/high volatility-regime confusion matrices (`figures/nn_confusion_regimes.png`).
 
 ### Removed
