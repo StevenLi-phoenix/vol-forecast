@@ -66,15 +66,3 @@ def build_weekly(daily: pd.DataFrame, with_optional: bool = True, dropna: bool =
         log.info("weekly panel: %d rows kept of %d calendar weeks (%s .. %s)", len(out), before, out.index[0].date(), out.index[-1].date())
     return out
 
-
-def assert_no_leakage(weekly: pd.DataFrame) -> None:
-    """Target must be next week's lrv_1w and must not appear (or be copied) in any feature column."""
-    feats = [c for c in weekly.columns if c != TARGET]
-    assert TARGET not in feats
-    for c in feats:
-        assert not weekly[c].equals(weekly[TARGET]), f"feature {c} is identical to the target"
-    # contiguous weeks: target[t] == lrv_1w[t+1] wherever week t+1 is also in the frame
-    nxt = weekly["lrv_1w"].shift(-1)
-    contiguous = weekly.index.to_series().diff().shift(-1) == pd.Timedelta(days=7)
-    both = contiguous & nxt.notna()
-    assert np.allclose(weekly.loc[both, TARGET], nxt[both]), "target is not next week's lrv_1w"

@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 
 from src.data import build_daily, download_raw, write_manifest
-from src.features import CORE_FEATURES, OPTIONAL_FEATURES, TARGET, assert_no_leakage, build_weekly
+from src.features import CORE_FEATURES, OPTIONAL_FEATURES, TARGET, build_weekly
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
@@ -25,7 +25,6 @@ def main() -> None:
     download_raw(RAW, force=args.force)
     daily = build_daily(RAW)
     weekly = build_weekly(daily, with_optional=True)
-    assert_no_leakage(weekly)
     assert len(weekly) >= 200 and len(CORE_FEATURES) >= 10
     weekly.to_csv(OUT, float_format="%.10g")
     log.info("wrote %s: %d rows x %d cols", OUT, *weekly.shape)

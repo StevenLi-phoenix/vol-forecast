@@ -6,6 +6,7 @@ All notable changes to this project are documented here, following [Keep a Chang
 
 ### Removed
 - `notebooks/EDA.ipynb`, `notebooks/final_project.ipynb`: Yeo-Johnson power-transform experiment (it was never used in any model); preprocessing is `StandardScaler` only.
+- `src/features.py` `assert_no_leakage`, its tests, the `build_dataset.py` call and the notebook leakage-check cells.
 
 ### Changed
 - `notebooks/neural_network.ipynb`: NN grid redone as MLP and CNN × (untransformed + 3 transformations) × 8 L2 values = 64 models, 3 seeds, no early stopping; GRU dropped (not a course approach).

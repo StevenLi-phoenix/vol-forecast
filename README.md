@@ -31,7 +31,6 @@ All features use data up to week *t* only.
 | `lrv_smb`, `lrv_hml`, `lrv_rmw`, `lrv_cma`, `lrv_mom` | log RV of the size, value, profitability, investment and momentum factors |
 | `term_spread`, `credit_spread` | optional macro features: T10Y3M and BAA10Y at week end |
 
-`assert_no_leakage` in `src/features.py` checks that the target equals next week's `lrv_1w` and is not copied into any feature column.
 
 ## Validation protocol
 

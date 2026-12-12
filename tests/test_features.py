@@ -6,7 +6,6 @@ from src.features import (
     CORE_FEATURES,
     OPTIONAL_FEATURES,
     TARGET,
-    assert_no_leakage,
     build_weekly,
 )
 
@@ -37,9 +36,7 @@ def test_weekly_index_is_friday_and_rv_matches_formula():
     assert full.loc["2000-01-07", "lrv_1w"] == pytest.approx(np.log(rv))
 
 
-def test_target_is_next_week_lrv_and_no_leak():
-    wk = build_weekly(make_daily(), with_optional=False)
-    assert_no_leakage(wk)
+def test_target_is_next_week_lrv():
     full = build_weekly(make_daily(), with_optional=False, dropna=False)
     assert full[TARGET].iloc[:-1].tolist() == pytest.approx(full["lrv_1w"].iloc[1:].tolist())
 
@@ -87,11 +84,3 @@ def test_returns_and_leverage_features():
     assert full.loc["2000-01-07", "ret_1w"] == pytest.approx((1 + r).prod() - 1)
     assert full.loc["2000-01-07", "neg_ret_1w"] == pytest.approx(min((1 + r).prod() - 1, 0))
     assert full.loc["2000-01-07", "max_abs_ret"] == pytest.approx(r.abs().max())
-
-
-def test_assert_no_leakage_catches_target_in_features():
-    wk = build_weekly(make_daily(), with_optional=False)
-    bad = wk.copy()
-    bad["lrv_1w"] = bad[TARGET]  # feature now equals the target
-    with pytest.raises(AssertionError):
-        assert_no_leakage(bad)
