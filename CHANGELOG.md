@@ -4,6 +4,9 @@ All notable changes to this project are documented here, following [Keep a Chang
 
 ## [Unreleased] - 2026-11-01
 
+### Removed
+- `notebooks/EDA.ipynb`, `notebooks/final_project.ipynb`: Yeo-Johnson power-transform experiment (it was never used in any model); preprocessing is `StandardScaler` only.
+
 ### Changed
 - `notebooks/neural_network.ipynb`: NN grid redone as MLP and CNN × (untransformed + 3 transformations) × 8 L2 values = 64 models, 3 seeds, no early stopping; GRU dropped (not a course approach).
 - `notebooks/final_project.ipynb`: D.2, E.2 and the NN parts of F.1/F.3/F.6 follow the new grid; NN test refit with 3 seeds, earlier 8-week MLP kept as a reference row.
