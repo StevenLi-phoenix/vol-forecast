@@ -127,14 +127,14 @@ where r\_d is the daily market return (Mkt-RF + RF) and n\_\{t+1\} is the number
 
 {\textbf{Why it is interesting.} Volatility drives risk management (Value-at-Risk scales with it), option pricing and volatility-targeting portfolios. Unlike returns, volatility is strongly predictable because it clusters: calm weeks follow calm weeks and turbulent weeks follow turbulent weeks (Figure~1). We ask how much of that predictability a flexible model can add beyond a linear one.}
 
+\textbf{Dataset.} Sources: the Fama/French 5 factors (2x3) and the momentum factor (Kenneth R. French Data Library, daily), and the VIX close, the term spread and the credit spread from FRED\footnote{FRED series VIXCLS (VIX close), T10Y3M (10-year minus 3-month Treasury yield) and BAA10Y (Moody's Baa corporate yield minus the 10-year Treasury yield).}. The weekly table has 1,893 weeks (March 1990 -- September 2026). We split it chronologically, without shuffling: 1,489 weeks (1990--2018) for training/validation and 404 (2019 onward, including the 2020 COVID shock) for testing.
+
 \begin{figure}[!hb]\centering
 \begin{minipage}[t]{0.7\linewidth}\centering
 \includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig01.png}\par\vspace{2pt}
 {\small \textbf{Figure 1.} \emph{Weekly realised volatility of the US equity market, 1990--2026. The shaded region (2019 onward) is the test set.}\par}
 \end{minipage}
 \end{figure}
-
-\textbf{Dataset.} Sources: the Fama/French 5 factors (2x3) and the momentum factor (Kenneth R. French Data Library, daily), and the VIX close, the term spread and the credit spread from FRED\footnote{FRED series VIXCLS (VIX close), T10Y3M (10-year minus 3-month Treasury yield) and BAA10Y (Moody's Baa corporate yield minus the 10-year Treasury yield).}. The weekly table has 1,893 weeks (March 1990 -- September 2026). We split it chronologically, without shuffling: 1,489 weeks (1990--2018) for training/validation and 404 (2019 onward, including the 2020 COVID shock) for testing.
 
 \textbf{Features.} Each week has 16 features (Table 1); the linear, KNN and tree models use the first 14, and the neural networks use all 16. All features use data up to and including week t; only the target looks at week t+1.
 

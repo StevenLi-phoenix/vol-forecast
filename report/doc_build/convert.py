@@ -74,9 +74,9 @@ def fig(m):
     return f"<p>FIGMARK{len(figs)-1}X</p>"
 h = re.sub(r'<p><img src="blob/[^"]+"[^>]*></p>\s*<p>(<em>.*?)</p>', fig, h, flags=re.S)
 print("images", len(figs), file=sys.stderr)
-# float Figure 1 from the paragraph that first cites it, so it can land on page 1
+# place Figure 1 under the Dataset paragraph so it lands on page 1
 _m = re.search(r"<p>FIGMARK0X</p>\s*", h); h = h[:_m.start()] + h[_m.end():]
-_c = re.search(r"\(Figure[ \u00a0]1\)", h); assert _c
+_c = re.search(r"<strong>Dataset\.</strong>", h); assert _c  # Figure 1 goes right under the Dataset paragraph
 _i = h.find("</p>", _c.end()) + len("</p>")
 h = h[:_i] + "<p>FIGMARK0X</p>" + h[_i:]
 
