@@ -64,8 +64,8 @@ print("equations", len(eqs), file=sys.stderr)
 # 3. images, in document order
 import os
 FONT = os.environ.get("VF_FONTSIZE", "10pt"); MARGIN = os.environ.get("VF_MARGIN", "0.6in")
-PAIRW = os.environ.get("VF_PAIRH", "1.3in"); SINGH = os.environ.get("VF_SINGH", "1.4in")
-SINGW = os.environ.get("VF_SINGW", "0.7")
+PAIRW = os.environ.get("VF_PAIRH", "2.2in"); SINGH = os.environ.get("VF_SINGH", "2.8in")
+SINGW = os.environ.get("VF_SINGW", "0.8")
 FLOATPOS = os.environ.get("VF_FLOAT", "!htbp")
 figs = []
 def fig(m):
@@ -119,21 +119,41 @@ for i, e in enumerate(eqs):
     tex = tex.replace(f"EQNMARK{i}X", "\\[\n" + e + "\n\\]")
 assert "FNMARK" not in tex and "EQNMARK" not in tex
 
-# figures: image + its caption paragraph; consecutive figures sit side by side
+# figures: image + its caption paragraph.
+# Layout by aspect ratio: wide multi-panel figures (w/h >= WIDE_AR) get the full text width,
+# two consecutive mid-width figures sit side by side, the rest stand alone at a taller height cap.
+import struct
+WIDE_AR = float(os.environ.get("VF_WIDE_AR", "2.5"))
+FULLW = os.environ.get("VF_FULLW", "0.98"); FULLH = os.environ.get("VF_FULLH", "2.6in")
+def aspect(path):
+    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), path), "rb") as f:
+        w, hh = struct.unpack(">II", f.read(24)[16:24])  # PNG IHDR width/height
+    return w / hh
+ars = [aspect(p) for p, _ in figs]
 caps = [pandoc(f"<p>{c}</p>").strip() for _, c in figs]
 def one(i, w, hmax):
     return ("\\begin{minipage}[t]{" + w + "\\linewidth}\\centering\n"
             "\\includegraphics[width=\\linewidth,height=" + hmax + ",keepaspectratio]{" + figs[i][0] + "}\\par\\vspace{2pt}\n"
             "{\\small " + caps[i] + "\\par}\n\\end{minipage}")
+def chunks(ids):
+    k = 0
+    while k < len(ids):
+        a = ids[k]
+        if k + 1 < len(ids) and ars[a] < WIDE_AR and ars[ids[k + 1]] < WIDE_AR:
+            yield [a, ids[k + 1]]; k += 2
+        else:
+            yield [a]; k += 1
 def group(m):
     ids = [int(x) for x in re.findall(r"FIGMARK(\d+)X", m.group(0))]
     out = []
-    for k in range(0, len(ids), 2):
-        chunk = ids[k:k+2]
+    for chunk in chunks(ids):
         if len(chunk) == 2:
             body = one(chunk[0], "0.485", PAIRW) + "\\hfill\n" + one(chunk[1], "0.485", PAIRW)
+        elif ars[chunk[0]] >= WIDE_AR:
+            body = one(chunk[0], FULLW, FULLH)
         else:
             body = one(chunk[0], SINGW, SINGH)
+        print(f"figure group {[c + 1 for c in chunk]} ar={[round(ars[c], 2) for c in chunk]}", file=sys.stderr)
         if FLOATPOS == "none":
             out.append("\\begin{center}\n" + body + "\n\\end{center}")
         else:

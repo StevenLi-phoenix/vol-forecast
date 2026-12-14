@@ -130,8 +130,8 @@ where r\_d is the daily market return (Mkt-RF + RF) and n\_\{t+1\} is the number
 \textbf{Dataset.} Sources: the Fama/French 5 factors (2x3) and the momentum factor (Kenneth R. French Data Library, daily), and the VIX close, the term spread and the credit spread from FRED\footnote{FRED series VIXCLS (VIX close), T10Y3M (10-year minus 3-month Treasury yield) and BAA10Y (Moody's Baa corporate yield minus the 10-year Treasury yield).}. The weekly table has 1,893 weeks (March 1990 -- September 2026). We split it chronologically, without shuffling: 1,489 weeks (1990--2018) for training/validation and 404 (2019 onward, including the 2020 COVID shock) for testing.
 
 \begin{figure}[!hb]\centering
-\begin{minipage}[t]{0.7\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig01.png}\par\vspace{2pt}
+\begin{minipage}[t]{0.98\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.6in,keepaspectratio]{doc_figures/fig01.png}\par\vspace{2pt}
 {\small \textbf{Figure 1.} \emph{Weekly realised volatility of the US equity market, 1990--2026. The shaded region (2019 onward) is the test set.}\par}
 \end{minipage}
 \end{figure}
@@ -175,12 +175,14 @@ All statistics in this section use 1990--2018 only, so no information from the t
 {\textbf{Distributions.} A squared-error loss is sensitive to a skewed target, so we first plotted histograms and QQ plots of the target and of every feature on the training period. From these plots we found that the target, weekly RV in levels, is strongly right-skewed (skewness ≈2.8), while log RV is close to normal (skewness ≈0.2, nearly straight QQ plot). We therefore model logRV and use MSE on the log scale. On raw RV, a squared loss would be dominated by a handful of crisis weeks, while on the log scale errors are relative. }
 
 \begin{figure}[!htbp]\centering
-\begin{minipage}[t]{0.485\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig02.png}\par\vspace{2pt}
+\begin{minipage}[t]{0.98\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.6in,keepaspectratio]{doc_figures/fig02.png}\par\vspace{2pt}
 {\small \textbf{Figure 2.} \emph{Left: log RV over time, 1990--2018. Middle: histogram of RV in levels. Right: QQ plot of log RV.}\par}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.485\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig03.png}\par\vspace{2pt}
+\end{minipage}
+\end{figure}
+\begin{figure}[!htbp]\centering
+\begin{minipage}[t]{0.8\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.8in,keepaspectratio]{doc_figures/fig03.png}\par\vspace{2pt}
 {\small \textbf{Figure 3.} \emph{Distribution of every feature on 1990--2018.}\par}
 \end{minipage}
 \end{figure}
@@ -188,8 +190,8 @@ All statistics in this section use 1990--2018 only, so no information from the t
 \textbf{Feature--target relationships.} To see which features carry information about next week's volatility we plotted each feature against next week's log RV and computed their correlations. We found that the strongest single predictor is \texttt{lvix} (r≈0.72), followed by the RV lags (≈0.6) and \texttt{max\_abs\_ret}. On the log scale these relationships are close to linear. Returns are negatively correlated with next week's volatility. Losses alone (\texttt{neg\_ret\_1w}, r≈−0.42) correlate more strongly than all returns (\texttt{ret\_1w}, r≈−0.26), so this leverage effect is asymmetric. This motivates the separate \texttt{neg\_ret\_1w} feature and justifies trying nonlinear models.
 
 \begin{figure}[!htbp]\centering
-\begin{minipage}[t]{0.7\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig04.png}\par\vspace{2pt}
+\begin{minipage}[t]{0.8\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.8in,keepaspectratio]{doc_figures/fig04.png}\par\vspace{2pt}
 {\small \textbf{Figure 4.} \emph{Each feature against next week's log RV on 1990--2018, with its correlation r.}\par}
 \end{minipage}
 \end{figure}
@@ -197,8 +199,8 @@ All statistics in this section use 1990--2018 only, so no information from the t
 \textbf{Collinearity.} Many of our features are built from the same volatility series, so we computed the correlations between features and each feature's variance inflation factor (VIF). VIF measures how well the other features together predict a feature; a high VIF makes its regression coefficient unstable. We found that the volatility block (the RV lags, \texttt{lvix} and \texttt{max\_abs\_ret}) is highly inter-correlated (r≈0.88 between \texttt{lrv\_4w} and \texttt{lrv\_12w} and between \texttt{lrv\_1w} and \texttt{max\_abs\_ret}). The largest VIF is \texttt{max\_abs\_ret} (≈12), with the RV lags and \texttt{lvix} at 6--8. Unregularised linear regression would therefore be unstable, which motivates ridge, Lasso, Elastic Net, PCR and PLS.
 
 \begin{figure}[!htbp]\centering
-\begin{minipage}[t]{0.7\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig05.png}\par\vspace{2pt}
+\begin{minipage}[t]{0.8\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.8in,keepaspectratio]{doc_figures/fig05.png}\par\vspace{2pt}
 {\small \textbf{Figure 5.} \emph{Pearson correlations between the features, 1990--2018.}\par}
 \end{minipage}
 \end{figure}
@@ -206,8 +208,8 @@ All statistics in this section use 1990--2018 only, so no information from the t
 {\textbf{PCA analysis.} To see whether the main directions of variation also predict volatility, we ran PCA on the standardised features. We found that the first component, PC1, is a roughly equal-weighted combination of the volatility block, an ``overall volatility level'' factor. Its correlation with the target is 0.70, almost the same as \texttt{lvix} alone. Every other component correlates below 0.14 with the target, yet 6 / 9 / 11 components are needed to explain 80\% / 90\% / 95\% of the variance. }
 
 \begin{figure}[!htbp]\centering
-\begin{minipage}[t]{0.7\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig06.png}\par\vspace{2pt}
+\begin{minipage}[t]{0.98\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.6in,keepaspectratio]{doc_figures/fig06.png}\par\vspace{2pt}
 {\small \textbf{Figure 6.} \emph{PCA of the 16 standardised features on 1990--2018: explained variance (left) and loadings of the first three components (right).}\par}
 \end{minipage}
 \end{figure}
@@ -223,8 +225,8 @@ R^2_{\mathrm{oos}} = 1 - \frac{\sum_t \left(y_t - \hat{y}_t\right)^2}{\sum_t \le
 \]
 
 \begin{figure}[!htbp]\centering
-\begin{minipage}[t]{0.7\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig07.png}\par\vspace{2pt}
+\begin{minipage}[t]{0.98\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.6in,keepaspectratio]{doc_figures/fig07.png}\par\vspace{2pt}
 {\small \textbf{Figure 7.} \emph{Walk-forward folds on 1990--2018 and the locked test period.}\par}
 \end{minipage}
 \end{figure}
@@ -281,12 +283,14 @@ We first fit ridge regression on the 14 raw features and on five nonlinear expan
 \end{itemize}
 
 \begin{figure}[!htbp]\centering
-\begin{minipage}[t]{0.485\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig08.png}\par\vspace{2pt}
+\begin{minipage}[t]{0.98\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.6in,keepaspectratio]{doc_figures/fig08.png}\par\vspace{2pt}
 {\small \textbf{Figure 8.} \emph{Ridge training (dashed) and validation (solid) MSE against} λ \emph{for the six feature spaces.}\par}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.485\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig09.png}\par\vspace{2pt}
+\end{minipage}
+\end{figure}
+\begin{figure}[!htbp]\centering
+\begin{minipage}[t]{0.8\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.8in,keepaspectratio]{doc_figures/fig09.png}\par\vspace{2pt}
 {\small \textbf{Figure 9.} \emph{Ridge training (dashed) and validation (solid) MSE against effective degrees of freedom, all six feature spaces.}\par}
 \end{minipage}
 \end{figure}
@@ -294,22 +298,24 @@ We first fit ridge regression on the 14 raw features and on five nonlinear expan
 \textbf{Other penalties and losses.} On the raw features, Lasso and Elastic Net match ridge (0.165) while dropping 3 of the 14 features. The Lasso path enters \texttt{lvix} first, then the RV lags and recent returns, with \texttt{vrp} and \texttt{max\_abs\_ret} last (they are largely redundant with the VIX and current RV). Huber (0.165), LAD (0.164) and feasible weighted least squares (0.166) land within 0.002 of ridge, far less than the fold-to-fold standard deviation (≈0.03). After the log, residuals are neither very heavy-tailed nor heteroscedastic. Residual autocorrelations at lags 1--2 are only ≈0.08--0.10, so GLS could gain at most 1--2\%. Exact RBF kernel ridge shows the expected U-shape (best 0.178) and confirms the random-Fourier approximation (0.181). PLS reaches a given error with fewer components than PCR (one component: 0.172 vs 0.180), consistent with the PCA in Section C; both equal unregularised linear regression at k=14.
 
 \begin{figure}[!htbp]\centering
-\begin{minipage}[t]{0.485\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig10.png}\par\vspace{2pt}
+\begin{minipage}[t]{0.98\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.6in,keepaspectratio]{doc_figures/fig10.png}\par\vspace{2pt}
 {\small \textbf{Figure 10.} \emph{Left: Lasso and Elastic Net validation MSE against λ. Right: Lasso coefficient path on the raw features.}\par}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.485\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig11.png}\par\vspace{2pt}
+\end{minipage}
+\end{figure}
+\begin{figure}[!htbp]\centering
+\begin{minipage}[t]{0.98\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.6in,keepaspectratio]{doc_figures/fig11.png}\par\vspace{2pt}
 {\small \textbf{Figure 11.} \emph{Squared, Huber, LAD and weighted least-squares losses: validation MSE against λ.}\par}
 \end{minipage}
 \end{figure}
 \begin{figure}[!htbp]\centering
 \begin{minipage}[t]{0.485\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig12.png}\par\vspace{2pt}
+\includegraphics[width=\linewidth,height=2.2in,keepaspectratio]{doc_figures/fig12.png}\par\vspace{2pt}
 {\small \textbf{Figure 12.} \emph{Exact RBF kernel ridge against its random-Fourier approximation.}\par}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.485\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig13.png}\par\vspace{2pt}
+\includegraphics[width=\linewidth,height=2.2in,keepaspectratio]{doc_figures/fig13.png}\par\vspace{2pt}
 {\small \textbf{Figure 13.} \emph{PCR and PLS: validation MSE against the number of components.}\par}
 \end{minipage}
 \end{figure}
@@ -321,8 +327,8 @@ We first fit ridge regression on the 14 raw features and on five nonlinear expan
 \textbf{KNN.} We tuned the number of neighbours k (1 to 160), which controls complexity, on four feature spaces. k=1 memorises the training set (train MSE 0, validation 0.31--0.33); all four spaces are best at k=15 and over-smooth beyond. In one feature space we cluster the standardised features into 10 groups with K-means (fitted on the training folds) and describe each week by its distances to the 10 cluster centres. These ``regime distances'' define the best similarity (0.188, vs 0.217 for the raw space at the course's example setting k=5). KNN can only approximate a near-linear map by local averages, at the price of higher variance.
 
 \begin{figure}[!htbp]\centering
-\begin{minipage}[t]{0.7\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig14.png}\par\vspace{2pt}
+\begin{minipage}[t]{0.8\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.8in,keepaspectratio]{doc_figures/fig14.png}\par\vspace{2pt}
 {\small \textbf{Figure 14.} \emph{KNN: validation (solid) and training (dashed) MSE against the number of neighbours k, four feature spaces.}\par}
 \end{minipage}
 \end{figure}
@@ -330,12 +336,14 @@ We first fit ridge regression on the 14 raw features and on five nonlinear expan
 \textbf{Trees.} We fit regression trees, random forests and gradient boosting on four feature spaces. A fully grown regression tree has zero training error and validation MSE ≈0.35 (pure variance); cost-complexity pruning brings it to 0.19. Random forests average away most of the variance (best 0.172, with the ridge prediction added as a ``linear index'' feature and m=0.25p). Gradient boosting (depth 3, ν=0.05) is best at 50--100 trees (0.181). Boosting trees on top of the ridge fit makes it \emph{worse} with every tree added, so there is no nonlinear structure left after the linear model. The random-forest out-of-bag error (0.153) is ≈10\% more optimistic than walk-forward validation on the same weeks (0.172), because neighbouring weeks are not exchangeable. Permutation importance on validation folds ranks \texttt{lvix} first, then the RV lags and recent returns, matching the Lasso path.
 
 \begin{figure}[!htbp]\centering
-\begin{minipage}[t]{0.485\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig15.png}\par\vspace{2pt}
+\begin{minipage}[t]{0.98\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.6in,keepaspectratio]{doc_figures/fig15.png}\par\vspace{2pt}
 {\small \textbf{Figure 15.} \emph{Trees: validation (solid) and training (dashed) MSE against the pruning parameter,} \texttt{max\_features} \emph{and the number of boosting rounds.}\par}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.485\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig16.png}\par\vspace{2pt}
+\end{minipage}
+\end{figure}
+\begin{figure}[!htbp]\centering
+\begin{minipage}[t]{0.98\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.6in,keepaspectratio]{doc_figures/fig16.png}\par\vspace{2pt}
 {\small \textbf{Figure 16.} \emph{Impurity importance, permutation importance on validation folds, and partial dependence on the VIX.}\par}
 \end{minipage}
 \end{figure}
@@ -349,8 +357,8 @@ We trained two network types on the 16 features. The MLP flattens an L×16 input
 \]
 
 \begin{figure}[!htbp]\centering
-\begin{minipage}[t]{0.7\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig17.png}\par\vspace{2pt}
+\begin{minipage}[t]{0.8\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.8in,keepaspectratio]{doc_figures/fig17.png}\par\vspace{2pt}
 {\small \textbf{Figure 17.} \emph{Final MLP and CNN architectures (space Z0). In the CNN the same 3-week kernel slides over every week; one position (output week t−1) is drawn.}\par}
 \end{minipage}
 \end{figure}
@@ -358,18 +366,18 @@ We trained two network types on the 16 features. The MLP flattens an L×16 input
 \textbf{Diagnosing the first design.} Our first design, an MLP on an 8-week window of all 16 features (hidden layers 64 and 32, dropout 0.3, early stopping), scored 0.126 on training, 0.179 on validation and 0.221 on test: it overfit. With 10,369 weights and at most about 1,000 training weeks it can memorise the data, and trained without a penalty its training MSE falls to 0.0003 while validation MSE rises (Figure 18). The long input window adds little, because \texttt{lrv\_4w}, \texttt{lrv\_12w} and \texttt{ret\_4w} already summarise the past.
 
 \begin{figure}[!htbp]\centering
-\begin{minipage}[t]{0.485\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig18.png}\par\vspace{2pt}
+\begin{minipage}[t]{0.98\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.6in,keepaspectratio]{doc_figures/fig18.png}\par\vspace{2pt}
 {\small \textbf{Figure 18.} \emph{Learning curves of the earlier 8-week MLP trained past its early-stopping point (shaded).}\par}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.485\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig19.png}\par\vspace{2pt}
-{\small \textbf{Figure 19.} \emph{training and validation MSE as the input window grows from 1 to 8 weeks.}\par}
 \end{minipage}
 \end{figure}
 \begin{figure}[!htbp]\centering
-\begin{minipage}[t]{0.7\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig20.png}\par\vspace{2pt}
+\begin{minipage}[t]{0.485\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.2in,keepaspectratio]{doc_figures/fig19.png}\par\vspace{2pt}
+{\small \textbf{Figure 19.} \emph{training and validation MSE as the input window grows from 1 to 8 weeks.}\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.2in,keepaspectratio]{doc_figures/fig20.png}\par\vspace{2pt}
 {\small \textbf{Figure 20.} \emph{one hidden layer on the current week, with and without an L2 penalty, for widths 4--128.}\par}
 \end{minipage}
 \end{figure}
@@ -377,12 +385,14 @@ We trained two network types on the 16 features. The MLP flattens an L×16 input
 {\textbf{Redesign and grid.} To curb the overfitting we changed one thing per cause. The extra weeks added weights but no information, so the input is now the current week only. The network had far more weights than training weeks, so we use one hidden layer of 16 units (289 weights, 36 times fewer). We drop early stopping and train for 3,000 full-batch Adam steps, so that the L2 penalty λ is the only regulariser and can be tuned directly. Single runs varied a lot (validation 0.179--0.217 across ten seeds), so every configuration is averaged over 3 seeds. The grid is 2 approaches × 4 spaces × 8 values of λ = 64 models, 960 fits (Figure 21). Without a penalty every space overfits (validation 0.31--0.85, worse than the random walk, seed standard deviation up to 0.17), and λ=0.001--0.01 still overfit. λ=0.1 (0.03 for the PCA MLP) is the minimum in every space (0.166--0.173) and makes the result independent of the seed (sd ≈0.0002). At λ=1 the networks underfit. The simplest spaces win (MLP Z0 0.166, CNN Z0 0.166); more layers, PCA inputs and longer windows add nothing. The regularised networks learn an almost linear function (parameters in Figure 22).}
 
 \begin{figure}[!htbp]\centering
-\begin{minipage}[t]{0.485\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig21.png}\par\vspace{2pt}
+\begin{minipage}[t]{0.98\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.6in,keepaspectratio]{doc_figures/fig21.png}\par\vspace{2pt}
 {\small \textbf{Figure 21.} \emph{Neural networks: validation (solid, ±1 s.e.) and training (dashed) MSE against the L2 strength} λ\emph{; log scale. Dotted: random walk.}\par}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.485\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig22.png}\par\vspace{2pt}
+\end{minipage}
+\end{figure}
+\begin{figure}[!htbp]\centering
+\begin{minipage}[t]{0.8\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.8in,keepaspectratio]{doc_figures/fig22.png}\par\vspace{2pt}
 {\small \textbf{Figure 22.} \emph{Parameters of the final MLP (current week, 16 hidden units, λ = 0.1) trained on 1990--2018: input-to-hidden weights (left) and hidden-to-output weights (right).}\par}
 \end{minipage}
 \end{figure}
@@ -445,8 +455,8 @@ Baseline & random walk & 0.286 & 0.289 & 0.417 \\
 }
 
 \begin{figure}[!htbp]\centering
-\begin{minipage}[t]{0.7\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig23.png}\par\vspace{2pt}
+\begin{minipage}[t]{0.8\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.8in,keepaspectratio]{doc_figures/fig23.png}\par\vspace{2pt}
 {\small \textbf{Figure 23.} \emph{Validation and test MSE of each family's selected model.}\par}
 \end{minipage}
 \end{figure}
@@ -460,8 +470,8 @@ The \textbf{final model is the LAD linear regression}. It is best on validation 
 We examined the selected LAD model's test residuals over time and across VIX quintiles (Figure 24).
 
 \begin{figure}[!htbp]\centering
-\begin{minipage}[t]{0.7\linewidth}\centering
-\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig24.png}\par\vspace{2pt}
+\begin{minipage}[t]{0.8\linewidth}\centering
+\includegraphics[width=\linewidth,height=2.8in,keepaspectratio]{doc_figures/fig24.png}\par\vspace{2pt}
 {\small \textbf{Figure 24.} \emph{Selected LAD model on the test period. Top: forecasts vs actual log RV (shaded: February--June 2020). Middle: residuals (positive = volatility under-predicted). Bottom: test MSE and bias by VIX quintile.}\par}
 \end{minipage}
 \end{figure}

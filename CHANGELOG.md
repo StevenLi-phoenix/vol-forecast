@@ -14,6 +14,7 @@ All notable changes to this project are documented here, following [Keep a Chang
 - `src/features.py` `assert_no_leakage`, its tests, the `build_dataset.py` call and the notebook leakage-check cells.
 
 ### Changed
+- `report/report.tex`: figures enlarged — wide multi-panel figures span the full text width, near-square ones stand alone at a 2.8in height cap, only two mid-width neighbours share a row (`report/doc_build/convert.py`).
 - `notebooks/neural_network.ipynb`: NN grid redone as MLP and CNN × (untransformed + 3 transformations) × 8 L2 values = 64 models, 3 seeds, no early stopping; GRU dropped (not a course approach).
 - `notebooks/final_project.ipynb`: D.2, E.2 and the NN parts of F.1/F.3/F.6 follow the new grid; NN test refit with 3 seeds, earlier 8-week MLP kept as a reference row.
 
