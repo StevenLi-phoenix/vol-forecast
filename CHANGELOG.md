@@ -14,6 +14,7 @@ All notable changes to this project are documented here, following [Keep a Chang
 - `src/features.py` `assert_no_leakage`, its tests, the `build_dataset.py` call and the notebook leakage-check cells.
 
 ### Changed
+- `notebooks/final_project.ipynb`: markdown narrative condensed to one-line summaries and keyword bullets (66.7k → 17.2k characters), D.2 §8 heading corrected to 8 regularisation values; re-executed end to end with identical numbers.
 - `report/report.tex`: subscripts the Doc kept as plain text (r_d, n_{t+1}, RV_t², R²_oos, d_j) typeset as math; `min(ret_1w, 0)` parentheses restored; appendix `n_trees` in monospace.
 - `report/report.tex`: figures enlarged — wide multi-panel figures span the full text width, near-square ones stand alone at a 2.8in height cap, only two mid-width neighbours share a row (`report/doc_build/convert.py`).
 - `notebooks/neural_network.ipynb`: NN grid redone as MLP and CNN × (untransformed + 3 transformations) × 8 L2 values = 64 models, 3 seeds, no early stopping; GRU dropped (not a course approach).
