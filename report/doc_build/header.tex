@@ -1,0 +1,12 @@
+\usepackage{graphicx}
+\usepackage{newunicodechar}
+\newfontfamily\vfsup{STIX Two Text}
+\newunicodechar{⁻}{{\vfsup ⁻}}
+\newunicodechar{⁴}{{\vfsup ⁴}}
+\usepackage{etoolbox}
+\AtBeginEnvironment{longtable}{\footnotesize\setlength{\tabcolsep}{3pt}}
+\usepackage[compact]{titlesec}
+\titlespacing*{\section}{0pt}{6pt plus 2pt}{3pt}
+\titlespacing*{\subsection}{0pt}{5pt plus 2pt}{2pt}
+\AtBeginDocument{\setlength{\parskip}{3pt plus 1pt}\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}}
+\usepackage{needspace}

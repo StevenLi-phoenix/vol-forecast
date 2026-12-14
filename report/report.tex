@@ -1,30 +1,823 @@
-% XeLaTeX report skeleton: sections A-F follow the Final Project PDF. Build: tectonic report.tex
-\documentclass[11pt]{article}
-\usepackage[margin=1in]{geometry}
-\usepackage{amsmath,graphicx,booktabs,hyperref}
-\graphicspath{{../figures/}}
-\title{Forecasting Weekly Realised Volatility of the US Equity Market}
-\author{Steven Li \and Partner Name}
-\date{CS-UY 4563 Final Project, Fall 2026}
+% Generated verbatim from the Claude Doc final report (doc_figures/ = the doc's own images). Build: tectonic report.tex
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+\documentclass[
+  10pt,
+]{article}
+\usepackage{xcolor}
+\usepackage[margin=0.6in]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+  \setmainfont[]{STIXGeneral}
+  \setmonofont[]{Menlo}
+  \setmathfont[]{STIX Two Math}
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{longtable,booktabs,array}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{graphicx}
+\usepackage{newunicodechar}
+\newfontfamily\vfsup{STIX Two Text}
+\newunicodechar{⁻}{{\vfsup ⁻}}
+\newunicodechar{⁴}{{\vfsup ⁴}}
+\usepackage{etoolbox}
+\AtBeginEnvironment{longtable}{\footnotesize\setlength{\tabcolsep}{3pt}}
+\usepackage[compact]{titlesec}
+\titlespacing*{\section}{0pt}{6pt plus 2pt}{3pt}
+\titlespacing*{\subsection}{0pt}{5pt plus 2pt}{2pt}
+\AtBeginDocument{\setlength{\parskip}{3pt plus 1pt}\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}}
+\usepackage{needspace}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  colorlinks=true,
+  linkcolor={Maroon},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={Blue},
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
 \begin{document}
-\maketitle
 
-\section*{A. Abstract}
-TODO (write last): task, method, best model with its test MSE, conclusion.
+\begin{center}{\LARGE \textbf{Forecasting Weekly Realised Volatility of the US Equity Market}}\end{center}
 
-\section{Introduction}
-TODO: data sources (Ken French, FRED), sample size, features, target $y_t=\log RV_{t+1}$; why volatility rather than returns.
+Xi Lu (xl5718), Steven Li (sl10429@nyu.edu)\\
+CS-UY 4563 Introduction to Machine Learning, New York University, Fall 2026
 
-\section{Exploratory Data Analysis}
-TODO: RV vs $\log$ RV, feature--target relationships, correlation matrix, PCA. State how each finding drives preprocessing.
+December 13, 2026
 
-\section{Modeling}
-TODO: Ridge, KNN, MLP; feature spaces Z0--Z3; regularisation grids and why.
+\textbf{Code:} \url{https://github.com/StevenLi-phoenix/vol-forecast}\\
+\textbf{Data:} daily Fama/French 5 factors (2x3) and momentum factor (Kenneth R. French Data Library, CRSP 202609 release) and daily VIXCLS, T10Y3M and BAA10Y from FRED, aggregated to 1,893 weeks from 1990-03-23 to 2026-09-25. Raw files are pinned on Hugging Face (Steven10429/vol-forecast-data, tag v2026.09); the processed weekly table is in the repository.
 
-\section{Results}
-TODO: 72-row results table (train/val MSE and $R^2$); validation MSE vs regularisation, one figure per model.
+\section{\texorpdfstring{\textbf{A. Abstract}}{A. Abstract}}\label{a-abstract}
 
-\section{Analysis}
-TODO: test score of the final model (evaluated once), residuals vs VIX, 2020 residuals, bias--variance discussion, limitations.
+{We forecast next week's log realised volatility of the US stock market from 16 weekly features (Fama--French factor returns, the VIX and two yield spreads; 1,893 weeks, 1990--2026). We tune models by walk-forward cross-validation on 1990--2018 and test them once on 2019--2026. Across the linear family, KNN, MLP/CNN networks and tree ensembles, the best model is a least-absolute-deviation (LAD) linear regression: \textbf{test MSE 0.164}, 43\% below the random walk (0.289). Regularised networks only match it (MLP test 0.168). Nonlinearity adds variance rather than accuracy, and the remaining errors are unforecastable shocks such as the onset of COVID in 2020. }
+
+\section{\texorpdfstring{\textbf{B. Introduction}}{B. Introduction}}\label{b-introduction}
+
+\textbf{Task.} Using only information available at the close of week t, we predict next week's log realised volatility (RV) of the US stock market,
+
+\[
+y_t = \log RV_{t+1}, \qquad RV_{t+1} = \sqrt{\frac{252}{n_{t+1}} \sum_{d \in t+1} r_d^2}
+\]
+
+where r\_d is the daily market return (Mkt-RF + RF) and n\_\{t+1\} is the number of trading days in week t+1. We drop weeks with fewer than three trading days, and rolling windows never bridge a dropped week.
+
+{\textbf{Why it is interesting.} Volatility drives risk management (Value-at-Risk scales with it), option pricing and volatility-targeting portfolios. Unlike returns, volatility is strongly predictable because it clusters: calm weeks follow calm weeks and turbulent weeks follow turbulent weeks (Figure~1). We ask how much of that predictability a flexible model can add beyond a linear one.}
+
+\textbf{Dataset.} Sources: the Fama/French 5 factors (2x3) and the momentum factor (Kenneth R. French Data Library, daily), and the VIX close, the term spread and the credit spread from FRED\footnote{FRED series VIXCLS (VIX close), T10Y3M (10-year minus 3-month Treasury yield) and BAA10Y (Moody's Baa corporate yield minus the 10-year Treasury yield).}. The weekly table has 1,893 weeks (March 1990 -- September 2026). We split it chronologically, without shuffling: 1,489 weeks (1990--2018) for training/validation and 404 (2019 onward, including the 2020 COVID shock) for testing.
+
+\textbf{Features.} Each week has 16 features (Table 1); the linear, KNN and tree models use the first 14, and the neural networks use all 16. All features use data up to and including week t; only the target looks at week t+1.
+
+\needspace{8\baselineskip}
+\textbf{Table 1.} \emph{Features.}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.3020}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.6980}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Feature
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Definition and intuition
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{lrv\_1w}, \texttt{lrv\_4w}, \texttt{lrv\_12w} & log RV of the current week; mean log RV over the last 4 and 12 weeks (volatility persistence at three horizons, as in the HAR model) \\
+\texttt{lvix} & log VIX close on the last trading day (the market's option-implied 30-day volatility forecast) \\
+\texttt{vrp} & variance risk premium (VIX/100)² − RV\_t² \\
+\texttt{ret\_1w}, \texttt{ret\_4w} & compounded market return over the last 1 and 4 weeks \\
+\texttt{neg\_}\texttt{ret\_1w} & min\texttt{ret\_1w},0: the leverage effect (volatility rises more after declines) \\
+\texttt{max\_abs\_ret} & largest absolute daily market return in the week (jumps) \\
+{\texttt{lrv\_smb} \ldots~\texttt{lrv\_mom}} & log RV of the size, value, profitability, investment and momentum factors (stress inside the market) \\
+\texttt{term\_spread}, \texttt{credit\_spread} & T10Y3M and BAA10Y at week end (used only by the neural networks) \\
+\end{longtable}
+}
+
+\begin{center}
+\begin{minipage}[t]{0.7\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig01.png}\par\vspace{2pt}
+{\small \textbf{Figure 1.} \emph{Weekly realised volatility of the US equity market, 1990--2026. The shaded region (2019 onward) is the test set.}\par}
+\end{minipage}
+\end{center}
+
+\section{\texorpdfstring{\textbf{C. Exploratory and Unsupervised Analysis}}{C. Exploratory and Unsupervised Analysis}}\label{c-exploratory-and-unsupervised-analysis}
+
+All statistics in this section use 1990--2018 only, so no information from the test period leaks into feature or model choices.
+
+\textbf{Missing values.} The raw data has gaps. We drop days without market or VIX data, forward-fill the FRED spreads, and drop weeks with an incomplete rolling window or target. We observe one long gap, 98 days ending 2001-12-07, and decided to skip it rather than interpolate.
+
+{\textbf{Distributions.} A squared-error loss is sensitive to a skewed target, so we first plotted histograms and QQ plots of the target and of every feature on the training period. From these plots we found that the target, weekly RV in levels, is strongly right-skewed (skewness ≈2.8), while log RV is close to normal (skewness ≈0.2, nearly straight QQ plot). We therefore model logRV and use MSE on the log scale. On raw RV, a squared loss would be dominated by a handful of crisis weeks, while on the log scale errors are relative. }
+
+\begin{center}
+\begin{minipage}[t]{0.485\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig02.png}\par\vspace{2pt}
+{\small \textbf{Figure 2.} \emph{Left: log RV over time, 1990--2018. Middle: histogram of RV in levels. Right: QQ plot of log RV.}\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig03.png}\par\vspace{2pt}
+{\small \textbf{Figure 3.} \emph{Distribution of every feature on 1990--2018.}\par}
+\end{minipage}
+\end{center}
+
+\textbf{Feature--target relationships.} To see which features carry information about next week's volatility we plotted each feature against next week's log RV and computed their correlations. We found that the strongest single predictor is \texttt{lvix} (r≈0.72), followed by the RV lags (≈0.6) and \texttt{max\_abs\_ret}. On the log scale these relationships are close to linear. Returns are negatively correlated with next week's volatility. Losses alone (\texttt{neg\_ret\_1w}, r≈−0.42) correlate more strongly than all returns (\texttt{ret\_1w}, r≈−0.26), so this leverage effect is asymmetric. This motivates the separate \texttt{neg\_ret\_1w} feature and justifies trying nonlinear models.
+
+\begin{center}
+\begin{minipage}[t]{0.7\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig04.png}\par\vspace{2pt}
+{\small \textbf{Figure 4.} \emph{Each feature against next week's log RV on 1990--2018, with its correlation r.}\par}
+\end{minipage}
+\end{center}
+
+\textbf{Collinearity.} Many of our features are built from the same volatility series, so we computed the correlations between features and each feature's variance inflation factor (VIF). VIF measures how well the other features together predict a feature; a high VIF makes its regression coefficient unstable. We found that the volatility block (the RV lags, \texttt{lvix} and \texttt{max\_abs\_ret}) is highly inter-correlated (r≈0.88 between \texttt{lrv\_4w} and \texttt{lrv\_12w} and between \texttt{lrv\_1w} and \texttt{max\_abs\_ret}). The largest VIF is \texttt{max\_abs\_ret} (≈12), with the RV lags and \texttt{lvix} at 6--8. Unregularised linear regression would therefore be unstable, which motivates ridge, Lasso, Elastic Net, PCR and PLS.
+
+\begin{center}
+\begin{minipage}[t]{0.7\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig05.png}\par\vspace{2pt}
+{\small \textbf{Figure 5.} \emph{Pearson correlations between the features, 1990--2018.}\par}
+\end{minipage}
+\end{center}
+
+{\textbf{PCA analysis.} To see whether the main directions of variation also predict volatility, we ran PCA on the standardised features. We found that the first component, PC1, is a roughly equal-weighted combination of the volatility block, an ``overall volatility level'' factor. Its correlation with the target is 0.70, almost the same as \texttt{lvix} alone. Every other component correlates below 0.14 with the target, yet 6 / 9 / 11 components are needed to explain 80\% / 90\% / 95\% of the variance. }
+
+\begin{center}
+\begin{minipage}[t]{0.7\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig06.png}\par\vspace{2pt}
+{\small \textbf{Figure 6.} \emph{PCA of the 16 standardised features on 1990--2018: explained variance (left) and loadings of the first three components (right).}\par}
+\end{minipage}
+\end{center}
+
+\textbf{Preprocessing.} The features are on very different scales (returns ∼0.02, spreads ∼1--3, log RV ∼−2), and ridge, Lasso, KNN, PCA and the networks are sensitive to scale. We standardise every feature to mean 0 and variance 1. Every preprocessing step (standardisation, polynomial or spline expansion, PCA, K-means) is fitted on training data only and then applied to the data it is evaluated on.
+
+\section{\texorpdfstring{\textbf{D. Supervised Modeling}}{D. Supervised Modeling}}\label{d-supervised-modeling}
+
+\textbf{Common protocol.} We select models by 5-fold walk-forward cross-validation on the development set (1990--2018), with a one-week gap between training and validation weeks. Each fold trains on all earlier weeks and validates on the next ≈5 years (Figure 7). The target looks one week ahead, so adjacent targets do not overlap and a one-week gap is a safety margin. For every configuration we record train and validation MSE, MAE and R², averaged over the 5 folds. Validation R² is out-of-sample: it is measured relative to predicting the training-fold mean (formula below). Baselines: the training mean (R²\_oos = 0, validation MSE 0.406) and the random walk, which predicts next week's log RV with this week's (0.286).
+
+\[
+R^2_{\mathrm{oos}} = 1 - \frac{\sum_t \left(y_t - \hat{y}_t\right)^2}{\sum_t \left(y_t - \bar{y}_{\mathrm{train}}\right)^2}
+\]
+
+\begin{center}
+\begin{minipage}[t]{0.7\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig07.png}\par\vspace{2pt}
+{\small \textbf{Figure 7.} \emph{Walk-forward folds on 1990--2018 and the locked test period.}\par}
+\end{minipage}
+\end{center}
+
+We train each approach on the untransformed features plus at least three feature transformations, each with at least six regularisation values. Besides the three course approaches (the linear regression family, KNN and neural networks), we use several methods beyond the lecture list\footnote{WLS/GLS, Huber, LAD/quantile, Lasso, Elastic Net, splines, random Fourier features, kernel ridge and PCR/PLS, approved by Prof. Sellie by email on November 8, 2026.} and report tree ensembles as an additional family\footnote{Approval for tree ensembles has been requested.}.
+
+\needspace{8\baselineskip}
+\textbf{Table 2.} \emph{Approaches, feature spaces and regularisation grids.}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.0980}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4510}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4510}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Approach
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Feature spaces
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Regularisation grid
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Linear family & Z0 raw (14), Z1 poly2 (119), Z2 poly3 (679), Z3 PCA5→poly2, Z4 cubic splines (linear extrapolation), Z5 random Fourier features (γ=0.02, 500) & ridge λ ∈ \{10⁻¹, \ldots, 10⁴\}; Lasso/ENet/Huber/LAD λ grids; PCR/PLS k = 1\ldots14 \\
+KNN & Z0 raw, PCA 90\%, K-means distances (10 clusters), core-5 poly2→PCA & k∈\{1,5,15,40,80,160\} \\
+MLP & Z0 current week, 1 hidden layer (16 units); Z1 2 hidden layers; Z2 PCA inputs; Z3 4-week lag window & L2 λ∈\{0,0.001,0.003,0.01, 0.03,0.1,0.3,1\}, 3 seeds \\
+CNN & Z0 4-week window, 1 conv + 1 dense; Z1 2 conv layers; Z2 PCA inputs; Z3 8-week window & same as MLP \\
+Trees (extra) & T0 raw, T1 PCA rotation, T2 + linear index (ridge prediction), T3 + K-means distances & CART \texttt{ccp\_alpha}; RF \texttt{max\_features}; GBM number of trees M \\
+\end{longtable}
+}
+
+\subsection{\texorpdfstring{\textbf{D.1 Linear regression family (Xi Lu)}}{D.1 Linear regression family (Xi Lu)}}\label{d1-linear-regression-family-xi-lu}
+
+We first fit ridge regression on the 14 raw features and on five nonlinear expansions of them (Z1--Z5 in Table 2). Ridge minimises the objective below in a feature space Z = φ(X); we standardise every space again after the map so one λ penalises all coordinates equally (Figure 8).
+
+\[
+\hat{\beta} = \arg\min_{\beta} \; \lVert y - Z\beta \rVert^2 + \lambda \lVert \beta \rVert^2
+\]
+
+\begin{itemize}
+\item
+  \textbf{Raw space (Z0)} is flat for λ ≤ 100: with 1,250+ weeks and 14 features there is little variance to remove. For λ ≥ 10³ training and validation error rise together (underfitting). Best: λ = 10, validation MSE 0.166, R²\_oos = 0.58.
+\item
+  \textbf{Polynomial spaces overfit through extrapolation.} At small λ the cubic space reaches validation MSE above 30. Looking fold by fold, we found the blow-ups come from a few weeks where \texttt{vrp} lies far outside the training range (October 1997, z≈14; October 2008, z≈23): a polynomial raises that z-score to the power 2 or 3. Clipping features to the training fold's 1--99\% range removes most of the explosion (poly3 at λ=1: 8.4 → 1.5) but still does not beat the raw space.
+\item
+  \textbf{Effective degrees of freedom} df(λ) (formula below; d\_j are the singular values of Z) put all spaces on one complexity axis: most reach their minimum between 15 and 65 effective parameters, underfit below ≈10 and overfit above ≈90.
+
+  \[
+\mathrm{df}(\lambda) = \sum_j \frac{d_j^2}{d_j^2 + \lambda}
+\]
+\end{itemize}
+
+\begin{center}
+\begin{minipage}[t]{0.485\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig08.png}\par\vspace{2pt}
+{\small \textbf{Figure 8.} \emph{Ridge training (dashed) and validation (solid) MSE against} λ \emph{for the six feature spaces.}\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig09.png}\par\vspace{2pt}
+{\small \textbf{Figure 9.} \emph{Ridge training (dashed) and validation (solid) MSE against effective degrees of freedom, all six feature spaces.}\par}
+\end{minipage}
+\end{center}
+
+\textbf{Other penalties and losses.} On the raw features, Lasso and Elastic Net match ridge (0.165) while dropping 3 of the 14 features. The Lasso path enters \texttt{lvix} first, then the RV lags and recent returns, with \texttt{vrp} and \texttt{max\_abs\_ret} last (they are largely redundant with the VIX and current RV). Huber (0.165), LAD (0.164) and feasible weighted least squares (0.166) land within 0.002 of ridge, far less than the fold-to-fold standard deviation (≈0.03). After the log, residuals are neither very heavy-tailed nor heteroscedastic. Residual autocorrelations at lags 1--2 are only ≈0.08--0.10, so GLS could gain at most 1--2\%. Exact RBF kernel ridge shows the expected U-shape (best 0.178) and confirms the random-Fourier approximation (0.181). PLS reaches a given error with fewer components than PCR (one component: 0.172 vs 0.180), consistent with the PCA in Section C; both equal unregularised linear regression at k=14.
+
+\begin{center}
+\begin{minipage}[t]{0.485\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig10.png}\par\vspace{2pt}
+{\small \textbf{Figure 10.} \emph{Left: Lasso and Elastic Net validation MSE against λ. Right: Lasso coefficient path on the raw features.}\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig11.png}\par\vspace{2pt}
+{\small \textbf{Figure 11.} \emph{Squared, Huber, LAD and weighted least-squares losses: validation MSE against λ.}\par}
+\end{minipage}
+\end{center}
+\begin{center}
+\begin{minipage}[t]{0.485\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig12.png}\par\vspace{2pt}
+{\small \textbf{Figure 12.} \emph{Exact RBF kernel ridge against its random-Fourier approximation.}\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig13.png}\par\vspace{2pt}
+{\small \textbf{Figure 13.} \emph{PCR and PLS: validation MSE against the number of components.}\par}
+\end{minipage}
+\end{center}
+
+\textbf{Conclusion of D.1.} The top eight linear models are all in the raw space and within 0.003 of each other (LAD 0.164 to PLS 0.166). Every nonlinear feature map is worse once properly regularised.
+
+\subsection{\texorpdfstring{\textbf{D.2 KNN and tree ensembles (Xi Lu)}}{D.2 KNN and tree ensembles (Xi Lu)}}\label{d2-knn-and-tree-ensembles-xi-lu}
+
+\textbf{KNN.} We tuned the number of neighbours k (1 to 160), which controls complexity, on four feature spaces. k=1 memorises the training set (train MSE 0, validation 0.31--0.33); all four spaces are best at k=15 and over-smooth beyond. In one feature space we cluster the standardised features into 10 groups with K-means (fitted on the training folds) and describe each week by its distances to the 10 cluster centres. These ``regime distances'' define the best similarity (0.188, vs 0.217 for the raw space at the course's example setting k=5). KNN can only approximate a near-linear map by local averages, at the price of higher variance.
+
+\begin{center}
+\begin{minipage}[t]{0.7\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig14.png}\par\vspace{2pt}
+{\small \textbf{Figure 14.} \emph{KNN: validation (solid) and training (dashed) MSE against the number of neighbours k, four feature spaces.}\par}
+\end{minipage}
+\end{center}
+
+\textbf{Trees.} We fit regression trees, random forests and gradient boosting on four feature spaces. A fully grown regression tree has zero training error and validation MSE ≈0.35 (pure variance); cost-complexity pruning brings it to 0.19. Random forests average away most of the variance (best 0.172, with the ridge prediction added as a ``linear index'' feature and m=0.25p). Gradient boosting (depth 3, ν=0.05) is best at 50--100 trees (0.181). Boosting trees on top of the ridge fit makes it \emph{worse} with every tree added, so there is no nonlinear structure left after the linear model. The random-forest out-of-bag error (0.153) is ≈10\% more optimistic than walk-forward validation on the same weeks (0.172), because neighbouring weeks are not exchangeable. Permutation importance on validation folds ranks \texttt{lvix} first, then the RV lags and recent returns, matching the Lasso path.
+
+\begin{center}
+\begin{minipage}[t]{0.485\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig15.png}\par\vspace{2pt}
+{\small \textbf{Figure 15.} \emph{Trees: validation (solid) and training (dashed) MSE against the pruning parameter,} \texttt{max\_features} \emph{and the number of boosting rounds.}\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig16.png}\par\vspace{2pt}
+{\small \textbf{Figure 16.} \emph{Impurity importance, permutation importance on validation folds, and partial dependence on the VIX.}\par}
+\end{minipage}
+\end{center}
+
+\subsection{\texorpdfstring{\textbf{D.3 Neural networks: MLP and CNN (Steven Li)}}{D.3 Neural networks: MLP and CNN (Steven Li)}}\label{d3-neural-networks-mlp-and-cnn-steven-li}
+
+We trained two network types on the 16 features. The MLP flattens an L×16 input window and applies ReLU hidden layers. The CNN slides a 3-week kernel along time (features as channels) and reads all time steps with one dense layer. We standardise the target per training fold and apply an L2 penalty to weights and kernels only, as in ridge:
+
+\[
+\mathcal{L} = \frac{1}{n}\sum_{t=1}^{n} \left(y_t - \hat{y}_t\right)^2 + \lambda \sum_i w_i^2
+\]
+
+\begin{center}
+\begin{minipage}[t]{0.7\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig17.png}\par\vspace{2pt}
+{\small \textbf{Figure 17.} \emph{Final MLP and CNN architectures (space Z0). In the CNN the same 3-week kernel slides over every week; one position (output week t−1) is drawn.}\par}
+\end{minipage}
+\end{center}
+
+\textbf{Diagnosing the first design.} Our first design, an MLP on an 8-week window of all 16 features (hidden layers 64 and 32, dropout 0.3, early stopping), scored 0.126 on training, 0.179 on validation and 0.221 on test: it overfit. With 10,369 weights and at most about 1,000 training weeks it can memorise the data, and trained without a penalty its training MSE falls to 0.0003 while validation MSE rises (Figure 18). The long input window adds little, because \texttt{lrv\_4w}, \texttt{lrv\_12w} and \texttt{ret\_4w} already summarise the past.
+
+\begin{center}
+\begin{minipage}[t]{0.485\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig18.png}\par\vspace{2pt}
+{\small \textbf{Figure 18.} \emph{Learning curves of the earlier 8-week MLP trained past its early-stopping point (shaded).}\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig19.png}\par\vspace{2pt}
+{\small \textbf{Figure 19.} \emph{training and validation MSE as the input window grows from 1 to 8 weeks.}\par}
+\end{minipage}
+\end{center}
+\begin{center}
+\begin{minipage}[t]{0.7\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig20.png}\par\vspace{2pt}
+{\small \textbf{Figure 20.} \emph{one hidden layer on the current week, with and without an L2 penalty, for widths 4--128.}\par}
+\end{minipage}
+\end{center}
+
+{\textbf{Redesign and grid.} To curb the overfitting we changed one thing per cause. The extra weeks added weights but no information, so the input is now the current week only. The network had far more weights than training weeks, so we use one hidden layer of 16 units (289 weights, 36 times fewer). We drop early stopping and train for 3,000 full-batch Adam steps, so that the L2 penalty λ is the only regulariser and can be tuned directly. Single runs varied a lot (validation 0.179--0.217 across ten seeds), so every configuration is averaged over 3 seeds. The grid is 2 approaches × 4 spaces × 8 values of λ = 64 models, 960 fits (Figure 21). Without a penalty every space overfits (validation 0.31--0.85, worse than the random walk, seed standard deviation up to 0.17), and λ=0.001--0.01 still overfit. λ=0.1 (0.03 for the PCA MLP) is the minimum in every space (0.166--0.173) and makes the result independent of the seed (sd ≈0.0002). At λ=1 the networks underfit. The simplest spaces win (MLP Z0 0.166, CNN Z0 0.166); more layers, PCA inputs and longer windows add nothing. The regularised networks learn an almost linear function (parameters in Figure 22).}
+
+\begin{center}
+\begin{minipage}[t]{0.485\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig21.png}\par\vspace{2pt}
+{\small \textbf{Figure 21.} \emph{Neural networks: validation (solid, ±1 s.e.) and training (dashed) MSE against the L2 strength} λ\emph{; log scale. Dotted: random walk.}\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.3in,keepaspectratio]{doc_figures/fig22.png}\par\vspace{2pt}
+{\small \textbf{Figure 22.} \emph{Parameters of the final MLP (current week, 16 hidden units, λ = 0.1) trained on 1990--2018: input-to-hidden weights (left) and hidden-to-output weights (right).}\par}
+\end{minipage}
+\end{center}
+
+\section{\texorpdfstring{\textbf{E. Table of Results}}{E. Table of Results}}\label{e-table-of-results}
+
+Table 3 gives the best configuration of each model. The results for every feature space and setting of all 254 linear/tree/KNN configurations and all 64 network configurations (train and validation metrics) are in the Appendix. Validation curves are in Figures 8--15 and 21.
+
+\needspace{8\baselineskip}
+\textbf{Table 3.} \emph{Best configuration of each model (validation MSE, mean over 5 walk-forward folds). Huber, Elastic Net, weighted least squares, PCR and PLS on the raw features land at 0.165--0.166, the same as ridge.}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llllcccc@{}}
+\toprule\noalign{}
+Family & Model & Space & Best param & Train & Val & Val sd & Val R² \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Linear & LAD (median) & Z0 raw & λ = 0.01 & 0.144 & 0.164 & 0.032 & 0.581 \\
+Linear & Lasso & Z0 raw & λ = 0.003 & 0.143 & 0.165 & 0.029 & 0.578 \\
+Linear & Ridge & Z0 raw & λ = 10 & 0.143 & 0.166 & 0.030 & 0.577 \\
+Linear & Kernel ridge (RBF) & γ = 0.02 & λ = 1 & 0.143 & 0.178 & 0.033 & 0.541 \\
+MLP & 1 hidden layer & Z0 current week & λ = 0.1 & 0.143 & 0.166 & 0.036 & 0.575 \\
+CNN & 1 conv + 1 dense & Z0 4-week window & λ = 0.1 & 0.130 & 0.166 & 0.042 & 0.575 \\
+Tree & Random forest & T2 + linear index & \texttt{max\_features} = 0.25 & 0.075 & 0.172 & 0.025 & 0.561 \\
+Tree & Gradient boosting & T2 + linear index & M = 50 trees & 0.108 & 0.181 & 0.020 & 0.540 \\
+Tree & Regression tree & T2 + linear index & \texttt{ccp\_alpha} = 0.003 & 0.132 & 0.190 & 0.029 & 0.513 \\
+KNN & KNN & Z2 K-means distances & k = 15 & 0.142 & 0.188 & 0.022 & 0.521 \\
+Baseline & Random walk & -- & -- & 0.270 & 0.286 & 0.065 & 0.264 \\
+Baseline & Training mean & -- & -- & 0.300 & 0.406 & 0.071 & 0.000 \\
+\end{longtable}
+}
+
+\section{\texorpdfstring{\textbf{F. Conclusion and Analytical Discussion}}{F. Conclusion and Analytical Discussion}}\label{f-conclusion-and-analytical-discussion}
+
+\subsection{\texorpdfstring{\textbf{F.1 Model selection and test performance}}{F.1 Model selection and test performance}}\label{f1-model-selection-and-test-performance}
+
+We chose each family's representative on validation MSE alone, refitted it on the full 1990--2018 development set and scored it once on the 404 test weeks (2019-01-04 to 2026-09-25).\footnote{Network results are the mean over 3 seeds; the test-MSE standard deviation across seeds is at most 0.0002.}
+
+\needspace{8\baselineskip}
+\textbf{Table 4.} \emph{Validation (walk-forward, 1990--2018) and test (2019 onward) performance of the selected models.}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lllll@{}}
+\toprule\noalign{}
+Family & Selected configuration & Validation MSE & Test MSE & Test MAE \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Linear & LAD (median), Z0 raw, λ=0.01 & \textbf{0.164} & \textbf{0.164} & 0.309 \\
+Tree & Random forest, T2 + linear index, m=0.25p & 0.172 & 0.167 & 0.316 \\
+Neural network & MLP, Z0, 1 hidden layer, λ=0.1 & 0.166 & 0.168 & 0.312 \\
+Neural network & CNN, Z0, 4-week window, λ=0.1 & 0.166 & 0.171 & 0.315 \\
+KNN & K-means distances, k=15 & 0.188 & 0.195 & 0.342 \\
+Reference & earlier 8-week MLP (before redesign) & 0.179 & 0.221 & 0.364 \\
+Baseline & random walk & 0.286 & 0.289 & 0.417 \\
+\end{longtable}
+}
+
+\begin{center}
+\begin{minipage}[t]{0.7\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig23.png}\par\vspace{2pt}
+{\small \textbf{Figure 23.} \emph{Validation and test MSE of each family's selected model.}\par}
+\end{minipage}
+\end{center}
+
+The \textbf{final model is the LAD linear regression}. It is best on validation and generalises exactly as validated (0.164 → 0.164), with test R² ≈ 0.51 relative to the development mean and an MSE 43\% below the random walk. The test ranking is linear \textgreater{} random forest \textgreater{} MLP \textgreater{} CNN \textgreater{} KNN \textgreater{} random walk. The first four are within 0.007 of each other, far less than the fold-to-fold standard deviation of validation MSE (≈0.03), so they are statistically tied. Still, no nonlinear model beats the linear one.
+
+\textbf{A second look for the networks.} We had scored the test set once for the earlier network grid (MLP 0.221, CNN 0.192)\footnote{That grid also included a GRU (test MSE 0.183), which we later dropped because recurrent networks are not among the course approaches and not yet approved.}. We based the redesign on development-set diagnostics only and selected the new configurations on validation MSE alone. However, because we had seen the earlier test scores, the network test numbers are a second look and may be slightly optimistic. The linear, tree and KNN test numbers are a single look.
+
+\subsection{\texorpdfstring{\textbf{F.2 Where does the model fail?}}{F.2 Where does the model fail?}}\label{f2-where-does-the-model-fail}
+
+We examined the selected LAD model's test residuals over time and across VIX quintiles (Figure 24).
+
+\begin{center}
+\begin{minipage}[t]{0.7\linewidth}\centering
+\includegraphics[width=\linewidth,height=1.4in,keepaspectratio]{doc_figures/fig24.png}\par\vspace{2pt}
+{\small \textbf{Figure 24.} \emph{Selected LAD model on the test period. Top: forecasts vs actual log RV (shaded: February--June 2020). Middle: residuals (positive = volatility under-predicted). Bottom: test MSE and bias by VIX quintile.}\par}
+\end{minipage}
+\end{center}
+
+The largest errors come at the onset of shocks. In the weeks ending 28 February and 13 March 2020 the model forecast 11\% and 31\% against actual RV of 45\% and 119\%, and the test MSE over February--June 2020 is 0.33, twice the 0.16 of the rest of the test period. Such shocks cannot be forecast from past prices. The opposite error follows them: calm weeks after turbulent periods are over-predicted.
+
+Across VIX quintiles the test error is fairly even (0.12--0.21). The 2008--09 crisis in the validation folds separates the families more clearly: out-of-fold MSE is 0.15 for the linear model, 0.30 for the random forest and 0.48 for KNN, because trees and KNN average past targets and cannot extrapolate beyond the most volatile weeks they have seen.
+
+\subsection{\texorpdfstring{\textbf{F.3 Discussion}}{F.3 Discussion}}\label{f3-discussion}
+
+\textbf{What helped.} The gain over the random walk comes from the inputs, not from model flexibility: adding the VIX, recent returns and factor volatilities to the RV lags. Once those are in, little nonlinearity is left, and every nonlinear model either matches the linear one or does worse.
+
+\textbf{Overfitting and underfitting.} Every family shows the same trade-off. The most flexible settings (cubic polynomials, k = 1 KNN, unpruned trees, unpenalised networks) fit the training weeks but fail on validation, while heavy regularisation (ridge with λ ≥ 10³, KNN with k ≥ 80, networks at λ = 1) raises both errors. A moderate amount closes the gap in each family.
+
+\textbf{Validation design.} Validation that respects time order gave reliable estimates: every selected model's test MSE is within 0.008 of its validation MSE. The random-forest out-of-bag error, which ignores time order, is ≈10\% too optimistic, and picking the best of many single-seed network runs was optimistic by ≈0.04.
+
+\textbf{Limitations and next steps.} Shocks cannot be forecast from past prices; intraday data, news or event features would be needed, and regime features could reduce the under-prediction just after crises. The target is noisy because weekly RV comes from only about five daily returns, which caps the achievable R²; a 4-week target would be smoother but overlapping. The linear, tree and KNN experiments use the 14 core features rebuilt from the daily files, while the networks use the 16 processed features and lose the first 7 weeks to their lookback window, so the two sets of validation numbers are comparable but not on an identical sample.
+
+\section{\texorpdfstring{\textbf{G. Contributions}}{G. Contributions}}\label{g-contributions}
+
+Xi Lu: linear regression family, tree-based methods and KNN (D.1, D.2), the related figures and analysis. Steven Li: data pipeline, EDA (C), neural networks (D.3), repository and the merged final notebook.
+
+\clearpage
+\section{\texorpdfstring{\textbf{Appendix: full results tables}}{Appendix: full results tables}}\label{appendix-full-results-tables}
+
+\needspace{8\baselineskip}
+\textbf{Table 5.} \emph{All linear-family, tree and KNN configurations (D.1, D.2): mean over 5 walk-forward folds.}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llllllll@{}}
+\toprule\noalign{}
+Family & Model & Space & Param & Value & Train MSE & Val MSE & Val R² \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Baseline & train mean & -- & -- & -- & 0.300 & 0.406 & 0.000 \\
+Baseline & random walk & -- & -- & -- & 0.270 & 0.286 & 0.264 \\
+Linear & Ridge & Z0 raw & λ & 0.1 & 0.143 & 0.166 & 0.575 \\
+Linear & Ridge & Z0 raw & λ & 1 & 0.143 & 0.166 & 0.576 \\
+Linear & Ridge & Z0 raw & λ & 10 & 0.143 & 0.166 & 0.577 \\
+Linear & Ridge & Z0 raw & λ & 100 & 0.145 & 0.167 & 0.574 \\
+Linear & Ridge & Z0 raw & λ & 1000 & 0.156 & 0.187 & 0.522 \\
+Linear & Ridge & Z0 raw & λ & 10000 & 0.219 & 0.298 & 0.257 \\
+Linear & Ridge & Z1 poly2 & λ & 0.1 & 0.114 & 1.058 & -1.761 \\
+Linear & Ridge & Z1 poly2 & λ & 1 & 0.115 & 0.856 & -1.246 \\
+Linear & Ridge & Z1 poly2 & λ & 10 & 0.120 & 0.353 & 0.093 \\
+Linear & Ridge & Z1 poly2 & λ & 100 & 0.131 & 0.185 & 0.531 \\
+Linear & Ridge & Z1 poly2 & λ & 1000 & 0.150 & 0.188 & 0.521 \\
+Linear & Ridge & Z1 poly2 & λ & 10000 & 0.207 & 0.254 & 0.358 \\
+Linear & Ridge & Z2 poly3 & λ & 0.1 & 0.041 & 33.897 & -75.328 \\
+Linear & Ridge & Z2 poly3 & λ & 1 & 0.057 & 8.409 & -19.574 \\
+Linear & Ridge & Z2 poly3 & λ & 10 & 0.082 & 1.981 & -4.264 \\
+Linear & Ridge & Z2 poly3 & λ & 100 & 0.110 & 0.448 & -0.125 \\
+Linear & Ridge & Z2 poly3 & λ & 1000 & 0.140 & 0.331 & 0.170 \\
+Linear & Ridge & Z2 poly3 & λ & 10000 & 0.182 & 0.341 & 0.167 \\
+Linear & Ridge & Z3 PCA5→poly2 & λ & 0.1 & 0.141 & 0.177 & 0.544 \\
+Linear & Ridge & Z3 PCA5→poly2 & λ & 1 & 0.141 & 0.177 & 0.544 \\
+Linear & Ridge & Z3 PCA5→poly2 & λ & 10 & 0.142 & 0.177 & 0.544 \\
+Linear & Ridge & Z3 PCA5→poly2 & λ & 100 & 0.146 & 0.190 & 0.515 \\
+Linear & Ridge & Z3 PCA5→poly2 & λ & 1000 & 0.186 & 0.261 & 0.349 \\
+Linear & Ridge & Z3 PCA5→poly2 & λ & 10000 & 0.266 & 0.355 & 0.120 \\
+Linear & Ridge & Z4 cubic splines & λ & 0.1 & 0.117 & 0.794 & -0.828 \\
+Linear & Ridge & Z4 cubic splines & λ & 1 & 0.118 & 0.648 & -0.480 \\
+Linear & Ridge & Z4 cubic splines & λ & 10 & 0.120 & 0.365 & 0.143 \\
+Linear & Ridge & Z4 cubic splines & λ & 100 & 0.127 & 0.212 & 0.472 \\
+Linear & Ridge & Z4 cubic splines & λ & 1000 & 0.139 & 0.175 & 0.555 \\
+Linear & Ridge & Z4 cubic splines & λ & 10000 & 0.176 & 0.222 & 0.435 \\
+Linear & Ridge & Z5 random Fourier & λ & 0.1 & 0.053 & 3.378 & -6.992 \\
+Linear & Ridge & Z5 random Fourier & λ & 1 & 0.071 & 0.863 & -1.055 \\
+Linear & Ridge & Z5 random Fourier & λ & 10 & 0.094 & 0.332 & 0.191 \\
+Linear & Ridge & Z5 random Fourier & λ & 100 & 0.116 & 0.205 & 0.484 \\
+Linear & Ridge & Z5 random Fourier & λ & 1000 & 0.133 & 0.181 & 0.542 \\
+Linear & Ridge & Z5 random Fourier & λ & 10000 & 0.149 & 0.193 & 0.512 \\
+Linear & Ridge (winsorized) & Z1 poly2 + winsor & λ & 0.1 & 0.112 & 0.428 & -0.123 \\
+Linear & Ridge (winsorized) & Z1 poly2 + winsor & λ & 1 & 0.114 & 0.330 & 0.154 \\
+Linear & Ridge (winsorized) & Z1 poly2 + winsor & λ & 10 & 0.120 & 0.220 & 0.447 \\
+Linear & Ridge (winsorized) & Z1 poly2 + winsor & λ & 100 & 0.131 & 0.178 & 0.547 \\
+Linear & Ridge (winsorized) & Z1 poly2 + winsor & λ & 1000 & 0.149 & 0.185 & 0.529 \\
+Linear & Ridge (winsorized) & Z1 poly2 + winsor & λ & 10000 & 0.204 & 0.258 & 0.352 \\
+Linear & Ridge (winsorized) & Z2 poly3 + winsor & λ & 0.1 & 0.037 & 4.844 & -10.261 \\
+Linear & Ridge (winsorized) & Z2 poly3 + winsor & λ & 1 & 0.051 & 1.487 & -2.652 \\
+Linear & Ridge (winsorized) & Z2 poly3 + winsor & λ & 10 & 0.076 & 0.538 & -0.315 \\
+Linear & Ridge (winsorized) & Z2 poly3 + winsor & λ & 100 & 0.105 & 0.264 & 0.350 \\
+Linear & Ridge (winsorized) & Z2 poly3 + winsor & λ & 1000 & 0.137 & 0.193 & 0.509 \\
+Linear & Ridge (winsorized) & Z2 poly3 + winsor & λ & 10000 & 0.174 & 0.209 & 0.465 \\
+Linear & Lasso & Z0 raw & λ & 0.0001 & 0.143 & 0.166 & 0.576 \\
+Linear & Lasso & Z0 raw & λ & 0.001 & 0.143 & 0.166 & 0.577 \\
+Linear & Lasso & Z0 raw & λ & 0.003 & 0.143 & 0.165 & 0.578 \\
+Linear & Lasso & Z0 raw & λ & 0.01 & 0.144 & 0.165 & 0.578 \\
+Linear & Lasso & Z0 raw & λ & 0.03 & 0.146 & 0.171 & 0.565 \\
+Linear & Lasso & Z0 raw & λ & 0.1 & 0.164 & 0.203 & 0.489 \\
+Linear & Elastic Net (ρ=0.5) & Z0 raw & λ & 0.0001 & 0.143 & 0.166 & 0.575 \\
+Linear & Elastic Net (ρ=0.5) & Z0 raw & λ & 0.001 & 0.143 & 0.166 & 0.576 \\
+Linear & Elastic Net (ρ=0.5) & Z0 raw & λ & 0.003 & 0.143 & 0.166 & 0.577 \\
+Linear & Elastic Net (ρ=0.5) & Z0 raw & λ & 0.01 & 0.143 & 0.165 & 0.579 \\
+Linear & Elastic Net (ρ=0.5) & Z0 raw & λ & 0.03 & 0.144 & 0.166 & 0.576 \\
+Linear & Elastic Net (ρ=0.5) & Z0 raw & λ & 0.1 & 0.151 & 0.179 & 0.545 \\
+Linear & Lasso & Z4 cubic splines & λ & 0.0001 & 0.117 & 0.738 & -0.722 \\
+Linear & Lasso & Z4 cubic splines & λ & 0.001 & 0.119 & 0.391 & 0.071 \\
+Linear & Lasso & Z4 cubic splines & λ & 0.003 & 0.124 & 0.241 & 0.405 \\
+Linear & Lasso & Z4 cubic splines & λ & 0.01 & 0.131 & 0.181 & 0.542 \\
+Linear & Lasso & Z4 cubic splines & λ & 0.03 & 0.142 & 0.181 & 0.542 \\
+Linear & Lasso & Z4 cubic splines & λ & 0.1 & 0.168 & 0.240 & 0.405 \\
+Linear & Elastic Net (ρ=0.5) & Z4 cubic splines & λ & 0.0001 & 0.117 & 0.767 & -0.780 \\
+Linear & Elastic Net (ρ=0.5) & Z4 cubic splines & λ & 0.001 & 0.118 & 0.500 & -0.178 \\
+Linear & Elastic Net (ρ=0.5) & Z4 cubic splines & λ & 0.003 & 0.120 & 0.309 & 0.260 \\
+Linear & Elastic Net (ρ=0.5) & Z4 cubic splines & λ & 0.01 & 0.127 & 0.208 & 0.481 \\
+Linear & Elastic Net (ρ=0.5) & Z4 cubic splines & λ & 0.03 & 0.135 & 0.175 & 0.555 \\
+Linear & Elastic Net (ρ=0.5) & Z4 cubic splines & λ & 0.1 & 0.149 & 0.198 & 0.501 \\
+Linear & Huber & Z0 raw & λ & 0.0001 & 0.143 & 0.166 & 0.576 \\
+Linear & Huber & Z0 raw & λ & 0.01 & 0.143 & 0.166 & 0.576 \\
+Linear & Huber & Z0 raw & λ & 1 & 0.143 & 0.166 & 0.576 \\
+Linear & Huber & Z0 raw & λ & 10 & 0.143 & 0.166 & 0.577 \\
+Linear & Huber & Z0 raw & λ & 100 & 0.144 & 0.165 & 0.579 \\
+Linear & Huber & Z0 raw & λ & 1000 & 0.148 & 0.171 & 0.562 \\
+Linear & LAD (median) & Z0 raw & λ & 1e-05 & 0.145 & 0.172 & 0.560 \\
+Linear & LAD (median) & Z0 raw & λ & 0.0001 & 0.145 & 0.172 & 0.560 \\
+Linear & LAD (median) & Z0 raw & λ & 0.001 & 0.145 & 0.170 & 0.566 \\
+Linear & LAD (median) & Z0 raw & λ & 0.003 & 0.144 & 0.166 & 0.575 \\
+Linear & LAD (median) & Z0 raw & λ & 0.01 & 0.144 & 0.164 & 0.581 \\
+Linear & LAD (median) & Z0 raw & λ & 0.03 & 0.145 & 0.165 & 0.578 \\
+Linear & FWLS-Ridge & Z0 raw & λ & 0.1 & 0.143 & 0.167 & 0.574 \\
+Linear & FWLS-Ridge & Z0 raw & λ & 1 & 0.143 & 0.167 & 0.574 \\
+Linear & FWLS-Ridge & Z0 raw & λ & 10 & 0.144 & 0.167 & 0.575 \\
+Linear & FWLS-Ridge & Z0 raw & λ & 100 & 0.145 & 0.166 & 0.576 \\
+Linear & FWLS-Ridge & Z0 raw & λ & 1000 & 0.157 & 0.189 & 0.518 \\
+Linear & FWLS-Ridge & Z0 raw & λ & 10000 & 0.233 & 0.325 & 0.196 \\
+Linear & Huber & Z4 cubic splines & λ & 0.0001 & 0.121 & 7.951 & -21.959 \\
+Linear & Huber & Z4 cubic splines & λ & 0.01 & 0.121 & 0.750 & -0.760 \\
+Linear & Huber & Z4 cubic splines & λ & 1 & 0.121 & 0.546 & -0.290 \\
+Linear & Huber & Z4 cubic splines & λ & 10 & 0.122 & 0.417 & 0.024 \\
+Linear & Huber & Z4 cubic splines & λ & 100 & 0.126 & 0.260 & 0.363 \\
+Linear & Huber & Z4 cubic splines & λ & 1000 & 0.134 & 0.184 & 0.537 \\
+Linear & LAD (median) & Z4 cubic splines & λ & 1e-05 & 0.127 & 0.981 & -1.258 \\
+Linear & LAD (median) & Z4 cubic splines & λ & 0.0001 & 0.127 & 0.576 & -0.361 \\
+Linear & LAD (median) & Z4 cubic splines & λ & 0.001 & 0.126 & 0.397 & 0.049 \\
+Linear & LAD (median) & Z4 cubic splines & λ & 0.003 & 0.129 & 0.317 & 0.228 \\
+Linear & LAD (median) & Z4 cubic splines & λ & 0.01 & 0.134 & 0.208 & 0.472 \\
+Linear & LAD (median) & Z4 cubic splines & λ & 0.03 & 0.141 & 0.178 & 0.548 \\
+Linear & FWLS-Ridge & Z4 cubic splines & λ & 0.1 & 0.123 & 0.846 & -0.939 \\
+Linear & FWLS-Ridge & Z4 cubic splines & λ & 1 & 0.124 & 0.623 & -0.433 \\
+Linear & FWLS-Ridge & Z4 cubic splines & λ & 10 & 0.126 & 0.340 & 0.187 \\
+Linear & FWLS-Ridge & Z4 cubic splines & λ & 100 & 0.133 & 0.202 & 0.494 \\
+Linear & FWLS-Ridge & Z4 cubic splines & λ & 1000 & 0.144 & 0.172 & 0.558 \\
+Linear & FWLS-Ridge & Z4 cubic splines & λ & 10000 & 0.192 & 0.253 & 0.361 \\
+Linear & Kernel ridge (RBF) & RBF kernel γ=0.02 & λ & 0.001 & 0.054 & 0.422 & -0.027 \\
+Linear & Kernel ridge (RBF) & RBF kernel γ=0.02 & λ & 0.01 & 0.087 & 0.242 & 0.390 \\
+Linear & Kernel ridge (RBF) & RBF kernel γ=0.02 & λ & 0.1 & 0.117 & 0.184 & 0.528 \\
+Linear & Kernel ridge (RBF) & RBF kernel γ=0.02 & λ & 1 & 0.143 & 0.178 & 0.541 \\
+Linear & Kernel ridge (RBF) & RBF kernel γ=0.02 & λ & 10 & 0.185 & 0.220 & 0.439 \\
+Linear & Kernel ridge (RBF) & RBF kernel γ=0.02 & λ & 100 & 0.505 & 0.494 & -0.277 \\
+Linear & PCR & Z0 raw & k & 1 & 0.164 & 0.180 & 0.538 \\
+Linear & PCR & Z0 raw & k & 2 & 0.161 & 0.176 & 0.550 \\
+Linear & PCR & Z0 raw & k & 3 & 0.151 & 0.174 & 0.555 \\
+Linear & PCR & Z0 raw & k & 5 & 0.148 & 0.171 & 0.564 \\
+Linear & PCR & Z0 raw & k & 8 & 0.147 & 0.172 & 0.560 \\
+Linear & PCR & Z0 raw & k & 14 & 0.143 & 0.166 & 0.575 \\
+Linear & PLS & Z0 raw & k & 1 & 0.157 & 0.172 & 0.559 \\
+Linear & PLS & Z0 raw & k & 2 & 0.147 & 0.169 & 0.568 \\
+Linear & PLS & Z0 raw & k & 3 & 0.145 & 0.171 & 0.563 \\
+Linear & PLS & Z0 raw & k & 5 & 0.143 & 0.167 & 0.573 \\
+Linear & PLS & Z0 raw & k & 8 & 0.143 & 0.167 & 0.575 \\
+Linear & PLS & Z0 raw & k & 14 & 0.143 & 0.166 & 0.575 \\
+Tree & Regression tree & T0 raw & \texttt{ccp\_alpha} & 0 & 0.000 & 0.346 & 0.137 \\
+Tree & Regression tree & T0 raw & \texttt{ccp\_alpha} & 0.0001 & 0.008 & 0.339 & 0.151 \\
+Tree & Regression tree & T0 raw & \texttt{ccp\_alpha} & 0.0003 & 0.025 & 0.323 & 0.192 \\
+Tree & Regression tree & T0 raw & \texttt{ccp\_alpha} & 0.001 & 0.078 & 0.262 & 0.342 \\
+Tree & Regression tree & T0 raw & \texttt{ccp\_alpha} & 0.003 & 0.134 & 0.212 & 0.461 \\
+Tree & Regression tree & T0 raw & \texttt{ccp\_alpha} & 0.01 & 0.164 & 0.217 & 0.457 \\
+Tree & Regression tree & T1 PCA rotation & \texttt{ccp\_alpha} & 0 & 0.000 & 0.356 & 0.101 \\
+Tree & Regression tree & T1 PCA rotation & \texttt{ccp\_alpha} & 0.0001 & 0.008 & 0.351 & 0.118 \\
+Tree & Regression tree & T1 PCA rotation & \texttt{ccp\_alpha} & 0.0003 & 0.024 & 0.331 & 0.169 \\
+Tree & Regression tree & T1 PCA rotation & \texttt{ccp\_alpha} & 0.001 & 0.077 & 0.259 & 0.340 \\
+Tree & Regression tree & T1 PCA rotation & \texttt{ccp\_alpha} & 0.003 & 0.131 & 0.211 & 0.460 \\
+Tree & Regression tree & T1 PCA rotation & \texttt{ccp\_alpha} & 0.01 & 0.166 & 0.217 & 0.455 \\
+Tree & Regression tree & T2 + linear index & \texttt{ccp\_alpha} & 0 & 0.000 & 0.341 & 0.140 \\
+Tree & Regression tree & T2 + linear index & \texttt{ccp\_alpha} & 0.0001 & 0.008 & 0.331 & 0.168 \\
+Tree & Regression tree & T2 + linear index & \texttt{ccp\_alpha} & 0.0003 & 0.025 & 0.306 & 0.228 \\
+Tree & Regression tree & T2 + linear index & \texttt{ccp\_alpha} & 0.001 & 0.077 & 0.236 & 0.403 \\
+Tree & Regression tree & T2 + linear index & \texttt{ccp\_alpha} & 0.003 & 0.132 & 0.190 & 0.513 \\
+Tree & Regression tree & T2 + linear index & \texttt{ccp\_alpha} & 0.01 & 0.150 & 0.202 & 0.485 \\
+Tree & Regression tree & T3 + regime distances & \texttt{ccp\_alpha} & 0 & 0.000 & 0.369 & 0.068 \\
+Tree & Regression tree & T3 + regime distances & \texttt{ccp\_alpha} & 0.0001 & 0.008 & 0.359 & 0.090 \\
+Tree & Regression tree & T3 + regime distances & \texttt{ccp\_alpha} & 0.0003 & 0.024 & 0.343 & 0.133 \\
+Tree & Regression tree & T3 + regime distances & \texttt{ccp\_alpha} & 0.001 & 0.074 & 0.291 & 0.260 \\
+Tree & Regression tree & T3 + regime distances & \texttt{ccp\_alpha} & 0.003 & 0.131 & 0.218 & 0.445 \\
+Tree & Regression tree & T3 + regime distances & \texttt{ccp\_alpha} & 0.01 & 0.162 & 0.219 & 0.447 \\
+Tree & Random forest & T0 raw & \texttt{max\_features} & 0.07 & 0.095 & 0.184 & 0.531 \\
+Tree & Random forest & T0 raw & \texttt{max\_features} & 0.15 & 0.082 & 0.177 & 0.548 \\
+Tree & Random forest & T0 raw & \texttt{max\_features} & 0.25 & 0.076 & 0.174 & 0.555 \\
+Tree & Random forest & T0 raw & \texttt{max\_features} & 0.33 & 0.073 & 0.175 & 0.553 \\
+Tree & Random forest & T0 raw & \texttt{max\_features} & 0.6 & 0.065 & 0.175 & 0.552 \\
+Tree & Random forest & T0 raw & \texttt{max\_features} & 1 & 0.061 & 0.178 & 0.546 \\
+Tree & Random forest & T1 PCA rotation & \texttt{max\_features} & 0.07 & 0.112 & 0.258 & 0.358 \\
+Tree & Random forest & T1 PCA rotation & \texttt{max\_features} & 0.15 & 0.089 & 0.220 & 0.448 \\
+Tree & Random forest & T1 PCA rotation & \texttt{max\_features} & 0.25 & 0.081 & 0.210 & 0.471 \\
+Tree & Random forest & T1 PCA rotation & \texttt{max\_features} & 0.33 & 0.075 & 0.203 & 0.488 \\
+Tree & Random forest & T1 PCA rotation & \texttt{max\_features} & 0.6 & 0.066 & 0.190 & 0.518 \\
+Tree & Random forest & T1 PCA rotation & \texttt{max\_features} & 1 & 0.061 & 0.188 & 0.521 \\
+Tree & Random forest & T2 + linear index & \texttt{max\_features} & 0.07 & 0.093 & 0.180 & 0.542 \\
+Tree & Random forest & T2 + linear index & \texttt{max\_features} & 0.15 & 0.081 & 0.174 & 0.556 \\
+Tree & Random forest & T2 + linear index & \texttt{max\_features} & 0.25 & 0.075 & 0.172 & 0.561 \\
+Tree & Random forest & T2 + linear index & \texttt{max\_features} & 0.33 & 0.072 & 0.172 & 0.559 \\
+Tree & Random forest & T2 + linear index & \texttt{max\_features} & 0.6 & 0.064 & 0.173 & 0.556 \\
+Tree & Random forest & T2 + linear index & \texttt{max\_features} & 1 & 0.060 & 0.174 & 0.554 \\
+Tree & Random forest & T3 + regime distances & \texttt{max\_features} & 0.07 & 0.095 & 0.184 & 0.533 \\
+Tree & Random forest & T3 + regime distances & \texttt{max\_features} & 0.15 & 0.077 & 0.178 & 0.547 \\
+Tree & Random forest & T3 + regime distances & \texttt{max\_features} & 0.25 & 0.069 & 0.176 & 0.550 \\
+Tree & Random forest & T3 + regime distances & \texttt{max\_features} & 0.33 & 0.067 & 0.176 & 0.550 \\
+Tree & Random forest & T3 + regime distances & \texttt{max\_features} & 0.6 & 0.061 & 0.177 & 0.549 \\
+Tree & Random forest & T3 + regime distances & \texttt{max\_features} & 1 & 0.058 & 0.180 & 0.540 \\
+Tree & Gradient boosting & T0 raw & n\_trees M & 10 & 0.195 & 0.278 & 0.309 \\
+Tree & Gradient boosting & T0 raw & n\_trees M & 25 & 0.138 & 0.210 & 0.471 \\
+Tree & Gradient boosting & T0 raw & n\_trees M & 50 & 0.108 & 0.186 & 0.527 \\
+Tree & Gradient boosting & T0 raw & n\_trees M & 100 & 0.084 & 0.187 & 0.525 \\
+Tree & Gradient boosting & T0 raw & n\_trees M & 250 & 0.049 & 0.192 & 0.511 \\
+Tree & Gradient boosting & T0 raw & n\_trees M & 500 & 0.024 & 0.200 & 0.491 \\
+Tree & Gradient boosting & T1 PCA rotation & n\_trees M & 10 & 0.199 & 0.277 & 0.312 \\
+Tree & Gradient boosting & T1 PCA rotation & n\_trees M & 25 & 0.143 & 0.215 & 0.459 \\
+Tree & Gradient boosting & T1 PCA rotation & n\_trees M & 50 & 0.111 & 0.193 & 0.511 \\
+Tree & Gradient boosting & T1 PCA rotation & n\_trees M & 100 & 0.083 & 0.190 & 0.518 \\
+Tree & Gradient boosting & T1 PCA rotation & n\_trees M & 250 & 0.047 & 0.196 & 0.502 \\
+Tree & Gradient boosting & T1 PCA rotation & n\_trees M & 500 & 0.022 & 0.204 & 0.482 \\
+Tree & Gradient boosting & T2 + linear index & n\_trees M & 10 & 0.191 & 0.266 & 0.339 \\
+Tree & Gradient boosting & T2 + linear index & n\_trees M & 25 & 0.135 & 0.200 & 0.494 \\
+Tree & Gradient boosting & T2 + linear index & n\_trees M & 50 & 0.108 & 0.181 & 0.540 \\
+Tree & Gradient boosting & T2 + linear index & n\_trees M & 100 & 0.084 & 0.181 & 0.539 \\
+Tree & Gradient boosting & T2 + linear index & n\_trees M & 250 & 0.050 & 0.190 & 0.518 \\
+Tree & Gradient boosting & T2 + linear index & n\_trees M & 500 & 0.024 & 0.200 & 0.494 \\
+Tree & Gradient boosting & T3 + regime distances & n\_trees M & 10 & 0.194 & 0.279 & 0.308 \\
+Tree & Gradient boosting & T3 + regime distances & n\_trees M & 25 & 0.136 & 0.210 & 0.473 \\
+Tree & Gradient boosting & T3 + regime distances & n\_trees M & 50 & 0.105 & 0.185 & 0.531 \\
+Tree & Gradient boosting & T3 + regime distances & n\_trees M & 100 & 0.080 & 0.184 & 0.533 \\
+Tree & Gradient boosting & T3 + regime distances & n\_trees M & 250 & 0.046 & 0.191 & 0.514 \\
+Tree & Gradient boosting & T3 + regime distances & n\_trees M & 500 & 0.022 & 0.199 & 0.495 \\
+Tree & GBM depth 1 & T0 raw & n\_trees M & 10 & 0.230 & 0.319 & 0.211 \\
+Tree & GBM depth 1 & T0 raw & n\_trees M & 25 & 0.185 & 0.254 & 0.367 \\
+Tree & GBM depth 1 & T0 raw & n\_trees M & 50 & 0.154 & 0.213 & 0.464 \\
+Tree & GBM depth 1 & T0 raw & n\_trees M & 100 & 0.133 & 0.189 & 0.522 \\
+Tree & GBM depth 1 & T0 raw & n\_trees M & 250 & 0.117 & 0.181 & 0.540 \\
+Tree & GBM depth 1 & T0 raw & n\_trees M & 500 & 0.106 & 0.188 & 0.523 \\
+Tree & GBM depth 2 & T0 raw & n\_trees M & 10 & 0.208 & 0.287 & 0.289 \\
+Tree & GBM depth 2 & T0 raw & n\_trees M & 25 & 0.156 & 0.219 & 0.450 \\
+Tree & GBM depth 2 & T0 raw & n\_trees M & 50 & 0.129 & 0.189 & 0.523 \\
+Tree & GBM depth 2 & T0 raw & n\_trees M & 100 & 0.109 & 0.183 & 0.536 \\
+Tree & GBM depth 2 & T0 raw & n\_trees M & 250 & 0.082 & 0.188 & 0.523 \\
+Tree & GBM depth 2 & T0 raw & n\_trees M & 500 & 0.057 & 0.199 & 0.495 \\
+Tree & GBM depth 5 & T0 raw & n\_trees M & 10 & 0.173 & 0.275 & 0.317 \\
+Tree & GBM depth 5 & T0 raw & n\_trees M & 25 & 0.100 & 0.210 & 0.473 \\
+Tree & GBM depth 5 & T0 raw & n\_trees M & 50 & 0.061 & 0.192 & 0.514 \\
+Tree & GBM depth 5 & T0 raw & n\_trees M & 100 & 0.035 & 0.192 & 0.514 \\
+Tree & GBM depth 5 & T0 raw & n\_trees M & 250 & 0.010 & 0.199 & 0.497 \\
+Tree & GBM depth 5 & T0 raw & n\_trees M & 500 & 0.002 & 0.201 & 0.492 \\
+Tree & GBM Huber loss & T0 raw & n\_trees M & 10 & 0.197 & 0.280 & 0.307 \\
+Tree & GBM Huber loss & T0 raw & n\_trees M & 25 & 0.140 & 0.210 & 0.474 \\
+Tree & GBM Huber loss & T0 raw & n\_trees M & 50 & 0.110 & 0.183 & 0.535 \\
+Tree & GBM Huber loss & T0 raw & n\_trees M & 100 & 0.087 & 0.180 & 0.543 \\
+Tree & GBM Huber loss & T0 raw & n\_trees M & 250 & 0.056 & 0.187 & 0.525 \\
+Tree & GBM Huber loss & T0 raw & n\_trees M & 500 & 0.031 & 0.195 & 0.505 \\
+Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 0 & 0.143 & 0.166 & 0.577 \\
+Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 10 & 0.134 & 0.166 & 0.576 \\
+Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 25 & 0.122 & 0.167 & 0.573 \\
+Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 50 & 0.107 & 0.170 & 0.565 \\
+Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 100 & 0.087 & 0.173 & 0.557 \\
+Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 250 & 0.051 & 0.184 & 0.531 \\
+KNN & KNN & Z0 raw & k & 1 & 0.000 & 0.333 & 0.159 \\
+KNN & KNN & Z0 raw & k & 5 & 0.122 & 0.217 & 0.447 \\
+KNN & KNN & Z0 raw & k & 15 & 0.143 & 0.199 & 0.494 \\
+KNN & KNN & Z0 raw & k & 40 & 0.157 & 0.208 & 0.473 \\
+KNN & KNN & Z0 raw & k & 80 & 0.164 & 0.223 & 0.437 \\
+KNN & KNN & Z0 raw & k & 160 & 0.177 & 0.249 & 0.371 \\
+KNN & KNN & Z1 PCA 90\% & k & 1 & 0.000 & 0.325 & 0.175 \\
+KNN & KNN & Z1 PCA 90\% & k & 5 & 0.125 & 0.211 & 0.465 \\
+KNN & KNN & Z1 PCA 90\% & k & 15 & 0.144 & 0.197 & 0.500 \\
+KNN & KNN & Z1 PCA 90\% & k & 40 & 0.156 & 0.207 & 0.474 \\
+KNN & KNN & Z1 PCA 90\% & k & 80 & 0.164 & 0.222 & 0.437 \\
+KNN & KNN & Z1 PCA 90\% & k & 160 & 0.177 & 0.248 & 0.374 \\
+KNN & KNN & Z2 K-means distances & k & 1 & 0.000 & 0.306 & 0.224 \\
+KNN & KNN & Z2 K-means distances & k & 5 & 0.118 & 0.200 & 0.490 \\
+KNN & KNN & Z2 K-means distances & k & 15 & 0.142 & 0.188 & 0.521 \\
+KNN & KNN & Z2 K-means distances & k & 40 & 0.154 & 0.201 & 0.489 \\
+KNN & KNN & Z2 K-means distances & k & 80 & 0.165 & 0.224 & 0.434 \\
+KNN & KNN & Z2 K-means distances & k & 160 & 0.180 & 0.263 & 0.341 \\
+KNN & KNN & Z3 core-5 poly2→PCA & k & 1 & 0.000 & 0.320 & 0.186 \\
+KNN & KNN & Z3 core-5 poly2→PCA & k & 5 & 0.122 & 0.199 & 0.491 \\
+KNN & KNN & Z3 core-5 poly2→PCA & k & 15 & 0.141 & 0.194 & 0.504 \\
+KNN & KNN & Z3 core-5 poly2→PCA & k & 40 & 0.155 & 0.211 & 0.464 \\
+KNN & KNN & Z3 core-5 poly2→PCA & k & 80 & 0.168 & 0.245 & 0.383 \\
+KNN & KNN & Z3 core-5 poly2→PCA & k & 160 & 0.189 & 0.292 & 0.274 \\
+\end{longtable}
+}
+
+\needspace{8\baselineskip}
+\textbf{Table 6.} \emph{All neural-network configurations (D.3): mean over 5 folds and 3 seeds.}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lllllll@{}}
+\toprule\noalign{}
+Approach & Space & λ & Weights & Train MSE & Val MSE & Val R² \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+MLP & Z0 untransformed: 1 hidden layer & 0 & 289 & 0.061 & 0.620 & -0.598 \\
+MLP & Z0 untransformed: 1 hidden layer & 0.001 & 289 & 0.066 & 0.441 & -0.108 \\
+MLP & Z0 untransformed: 1 hidden layer & 0.003 & 289 & 0.078 & 0.324 & 0.189 \\
+MLP & Z0 untransformed: 1 hidden layer & 0.01 & 289 & 0.103 & 0.196 & 0.497 \\
+MLP & Z0 untransformed: 1 hidden layer & 0.03 & 289 & 0.130 & 0.167 & 0.573 \\
+MLP & Z0 untransformed: 1 hidden layer & 0.1 & 289 & 0.143 & 0.166 & 0.575 \\
+MLP & Z0 untransformed: 1 hidden layer & 0.3 & 289 & 0.152 & 0.177 & 0.547 \\
+MLP & Z0 untransformed: 1 hidden layer & 1 & 289 & 0.199 & 0.258 & 0.348 \\
+MLP & Z1 2 hidden layers & 0 & 561 & 0.027 & 0.853 & -1.027 \\
+MLP & Z1 2 hidden layers & 0.001 & 561 & 0.035 & 0.420 & -0.034 \\
+MLP & Z1 2 hidden layers & 0.003 & 561 & 0.052 & 0.327 & 0.173 \\
+MLP & Z1 2 hidden layers & 0.01 & 561 & 0.088 & 0.235 & 0.402 \\
+MLP & Z1 2 hidden layers & 0.03 & 561 & 0.128 & 0.169 & 0.567 \\
+MLP & Z1 2 hidden layers & 0.1 & 561 & 0.145 & 0.168 & 0.569 \\
+MLP & Z1 2 hidden layers & 0.3 & 561 & 0.175 & 0.228 & 0.408 \\
+MLP & Z1 2 hidden layers & 1 & 561 & 0.302 & 0.405 & -0.000 \\
+MLP & Z2 PCA (90\%) inputs & 0 & 177 & 0.089 & 0.314 & 0.200 \\
+MLP & Z2 PCA (90\%) inputs & 0.001 & 177 & 0.092 & 0.307 & 0.219 \\
+MLP & Z2 PCA (90\%) inputs & 0.003 & 177 & 0.101 & 0.224 & 0.426 \\
+MLP & Z2 PCA (90\%) inputs & 0.01 & 177 & 0.120 & 0.181 & 0.537 \\
+MLP & Z2 PCA (90\%) inputs & 0.03 & 177 & 0.136 & 0.168 & 0.572 \\
+MLP & Z2 PCA (90\%) inputs & 0.1 & 177 & 0.146 & 0.171 & 0.563 \\
+MLP & Z2 PCA (90\%) inputs & 0.3 & 177 & 0.153 & 0.180 & 0.541 \\
+MLP & Z2 PCA (90\%) inputs & 1 & 177 & 0.200 & 0.259 & 0.346 \\
+MLP & Z3 4-week lag window & 0 & 1057 & 0.008 & 0.680 & -0.633 \\
+MLP & Z3 4-week lag window & 0.001 & 1057 & 0.010 & 0.452 & -0.099 \\
+MLP & Z3 4-week lag window & 0.003 & 1057 & 0.016 & 0.345 & 0.149 \\
+MLP & Z3 4-week lag window & 0.01 & 1057 & 0.038 & 0.267 & 0.334 \\
+MLP & Z3 4-week lag window & 0.03 & 1057 & 0.082 & 0.195 & 0.505 \\
+MLP & Z3 4-week lag window & 0.1 & 1057 & 0.125 & 0.166 & 0.573 \\
+MLP & Z3 4-week lag window & 0.3 & 1057 & 0.144 & 0.174 & 0.554 \\
+MLP & Z3 4-week lag window & 1 & 1057 & 0.169 & 0.210 & 0.464 \\
+CNN & Z0 untransformed: 1 conv + 1 dense & 0 & 425 & 0.035 & 0.615 & -0.497 \\
+CNN & Z0 untransformed: 1 conv + 1 dense & 0.001 & 425 & 0.036 & 0.466 & -0.141 \\
+CNN & Z0 untransformed: 1 conv + 1 dense & 0.003 & 425 & 0.041 & 0.390 & 0.043 \\
+CNN & Z0 untransformed: 1 conv + 1 dense & 0.01 & 425 & 0.060 & 0.253 & 0.360 \\
+CNN & Z0 untransformed: 1 conv + 1 dense & 0.03 & 425 & 0.091 & 0.192 & 0.507 \\
+CNN & Z0 untransformed: 1 conv + 1 dense & 0.1 & 425 & 0.130 & 0.166 & 0.575 \\
+CNN & Z0 untransformed: 1 conv + 1 dense & 0.3 & 425 & 0.147 & 0.174 & 0.553 \\
+CNN & Z0 untransformed: 1 conv + 1 dense & 1 & 425 & 0.164 & 0.200 & 0.487 \\
+CNN & Z1 2 conv layers & 0 & 625 & 0.014 & 0.676 & -0.619 \\
+CNN & Z1 2 conv layers & 0.001 & 625 & 0.017 & 0.411 & -0.016 \\
+CNN & Z1 2 conv layers & 0.003 & 625 & 0.024 & 0.371 & 0.083 \\
+CNN & Z1 2 conv layers & 0.01 & 625 & 0.047 & 0.283 & 0.279 \\
+CNN & Z1 2 conv layers & 0.03 & 625 & 0.086 & 0.222 & 0.432 \\
+CNN & Z1 2 conv layers & 0.1 & 625 & 0.138 & 0.169 & 0.565 \\
+CNN & Z1 2 conv layers & 0.3 & 625 & 0.155 & 0.186 & 0.523 \\
+CNN & Z1 2 conv layers & 1 & 625 & 0.290 & 0.400 & 0.017 \\
+CNN & Z2 PCA (90\%) inputs & 0 & 257 & 0.058 & 0.606 & -0.587 \\
+CNN & Z2 PCA (90\%) inputs & 0.001 & 257 & 0.059 & 0.415 & -0.051 \\
+CNN & Z2 PCA (90\%) inputs & 0.003 & 257 & 0.064 & 0.334 & 0.149 \\
+CNN & Z2 PCA (90\%) inputs & 0.01 & 257 & 0.077 & 0.258 & 0.341 \\
+CNN & Z2 PCA (90\%) inputs & 0.03 & 257 & 0.102 & 0.189 & 0.517 \\
+CNN & Z2 PCA (90\%) inputs & 0.1 & 257 & 0.136 & 0.167 & 0.572 \\
+CNN & Z2 PCA (90\%) inputs & 0.3 & 257 & 0.149 & 0.175 & 0.549 \\
+CNN & Z2 PCA (90\%) inputs & 1 & 257 & 0.165 & 0.201 & 0.486 \\
+CNN & Z3 8-week window & 0 & 457 & 0.029 & 0.682 & -0.649 \\
+CNN & Z3 8-week window & 0.001 & 457 & 0.030 & 0.569 & -0.371 \\
+CNN & Z3 8-week window & 0.003 & 457 & 0.035 & 0.436 & -0.076 \\
+CNN & Z3 8-week window & 0.01 & 457 & 0.051 & 0.291 & 0.263 \\
+CNN & Z3 8-week window & 0.03 & 457 & 0.081 & 0.218 & 0.441 \\
+CNN & Z3 8-week window & 0.1 & 457 & 0.123 & 0.173 & 0.554 \\
+CNN & Z3 8-week window & 0.3 & 457 & 0.146 & 0.176 & 0.547 \\
+CNN & Z3 8-week window & 1 & 457 & 0.167 & 0.206 & 0.474 \\
+\end{longtable}
+}
 
 \end{document}

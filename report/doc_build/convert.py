@@ -1,0 +1,131 @@
+"""Convert the Claude Doc HTML export to report.tex verbatim (text untouched)."""
+import re, subprocess, sys, html as H
+
+src, out = sys.argv[1], sys.argv[2]
+h = open(src, encoding="utf-8").read()
+
+# 1. footnote bodies
+notes = {}
+def grab(m):
+    notes[m.group(1)] = m.group(2)
+    return ""
+h = re.sub(r'<p data-footnote="(\d+)">(.*?)</p>\s*', grab, h, flags=re.S)
+order = []
+def mark(m):
+    fid = m.group(1)
+    order.append(fid)
+    return f"FNMARK{fid}X"
+h = re.sub(r'<span data-atom="footnote" data-footnote="(\d+)"></span>', mark, h)
+print("footnotes", len(notes), "marks", len(order), file=sys.stderr)
+
+# 1b. explicit figure/table numbers (user request): references rewritten to the sequential numbers
+REFS = [
+    ("(Figure 3)", "(Figure 7)"),
+    ("(Z1–Z5 in the table above)", "(Z1–Z5 in Table 2)"),
+    ("(Figure 4)", "(Figure 8)"),
+    ("(Figure 5)", "(Figure 18)"),
+    ("(Figure 6)", "(Figure 21)"),
+    ("(parameters in the figure below)", "(parameters in Figure 22)"),
+    ("Table 2 gives the best configuration", "Table 3 gives the best configuration"),
+    ("Validation curves are in Figures 4–6.", "Validation curves are in Figures 8–15 and 21."),
+    ("across VIX quintiles (figure below)", "across VIX quintiles (Figure 24)"),
+]
+for a, b in REFS:
+    pat = "[ \\u00a0]".join(re.escape(w) for w in a.split(" "))
+    h, cnt = re.subn(pat, lambda m: b, h)
+    assert cnt == 1, (a, cnt)
+tn = [0]
+def tcap(m):
+    tn[0] += 1
+    return f"<p><strong>Table {tn[0]}.</strong> {m.group(1)}</p>{m.group(2)}"
+h = re.sub(r"<p>(<em>(?:(?!</p>).)*?</em>)</p>(\s*<table>)", tcap, h, flags=re.S)
+print("tables", tn[0], file=sys.stderr)
+
+# 2. display equations
+eqs = []
+def eq(m):
+    eqs.append(H.unescape(m.group(1)))
+    return f"<p>EQNMARK{len(eqs)-1}X</p>"
+h = re.sub(r'<pre><code class="language-latex">(.*?)</code></pre>', eq, h, flags=re.S)
+print("equations", len(eqs), file=sys.stderr)
+
+# 3. images, in document order
+import os
+FONT = os.environ.get("VF_FONTSIZE", "10pt"); MARGIN = os.environ.get("VF_MARGIN", "0.6in")
+PAIRW = os.environ.get("VF_PAIRH", "1.3in"); SINGH = os.environ.get("VF_SINGH", "1.4in")
+figs = []
+def fig(m):
+    k = len(figs) + 1
+    figs.append((f"doc_figures/fig{k:02d}.png", f"<strong>Figure {k}.</strong> " + m.group(1)))
+    return f"<p>FIGMARK{len(figs)-1}X</p>"
+h = re.sub(r'<p><img src="blob/[^"]+"[^>]*></p>\s*<p>(<em>.*?)</p>', fig, h, flags=re.S)
+print("images", len(figs), file=sys.stderr)
+
+# 4. column widths for tables with long text (keeps them inside the margins)
+def strip(s):
+    return H.unescape(re.sub(r"<[^>]+>", "", s))
+def widths(m):
+    t = m.group(0)
+    rows = re.findall(r"<tr>(.*?)</tr>", t, flags=re.S)
+    cells = [[strip(c) for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", r, flags=re.S)] for r in rows]
+    ncol = max(len(r) for r in cells)
+    longest = [max(len(r[i]) for r in cells if i < len(r)) for i in range(ncol)]
+    if max(longest) <= 45:
+        return t
+    w = [min(max(L, 4), 60) for L in longest]
+    tot = sum(w)
+    cols = "".join(f'<col style="width: {100*x/tot:.1f}%">' for x in w)
+    return t.replace("<table>", f"<table><colgroup>{cols}</colgroup>", 1)
+h = re.sub(r"<table>.*?</table>", widths, h, flags=re.S)
+
+pass
+
+def pandoc(s, standalone=False):
+    args = ["pandoc", "-f", "html", "-t", "latex", "--wrap=preserve"]
+    if standalone:
+        args += ["-s",
+                 "-V", f"geometry:margin={MARGIN}", "-V", f"fontsize={FONT}",
+                 "-V", "mainfont=STIXGeneral", "-V", "monofont=Menlo",
+                 "-V", "mathfont=STIX Two Math", "-V", "colorlinks=true",
+                 "-V", "documentclass=article",
+                 "-H", os.path.join(os.path.dirname(os.path.abspath(__file__)), "header.tex")]
+    return subprocess.run(args, input=s, capture_output=True, text=True, check=True).stdout
+
+tex = pandoc(h, standalone=True)
+
+for fid, body in notes.items():
+    fn = pandoc(f"<p>{body}</p>").strip()
+    tex = tex.replace(f"FNMARK{fid}X", "\\footnote{" + fn + "}")
+for i, e in enumerate(eqs):
+    tex = tex.replace(f"EQNMARK{i}X", "\\[\n" + e + "\n\\]")
+assert "FNMARK" not in tex and "EQNMARK" not in tex
+
+# figures: image + its caption paragraph; consecutive figures sit side by side
+caps = [pandoc(f"<p>{c}</p>").strip() for _, c in figs]
+def one(i, w, hmax):
+    return ("\\begin{minipage}[t]{" + w + "\\linewidth}\\centering\n"
+            "\\includegraphics[width=\\linewidth,height=" + hmax + ",keepaspectratio]{" + figs[i][0] + "}\\par\\vspace{2pt}\n"
+            "{\\small " + caps[i] + "\\par}\n\\end{minipage}")
+def group(m):
+    ids = [int(x) for x in re.findall(r"FIGMARK(\d+)X", m.group(0))]
+    out = []
+    for k in range(0, len(ids), 2):
+        chunk = ids[k:k+2]
+        if len(chunk) == 2:
+            body = one(chunk[0], "0.485", PAIRW) + "\\hfill\n" + one(chunk[1], "0.485", PAIRW)
+        else:
+            body = one(chunk[0], "0.7", SINGH)
+        out.append("\\begin{center}\n" + body + "\n\\end{center}")
+    return "\n".join(out)
+tex = re.sub(r"FIGMARK\d+X(?:\s*FIGMARK\d+X)*", group, tex)
+assert "FIGMARK" not in tex
+# first heading = document title
+tex = re.sub(r"^\\section\{\\texorpdfstring\{(\\textbf\{Forecasting Weekly Realised Volatility of the US Equity Market\})\}\{[^}]*\}\}\\label\{[^}]*\}$",
+             lambda m: "\\begin{center}{\\LARGE " + m.group(1) + "}\\end{center}", tex, count=1, flags=re.M)
+assert "\\section{\\texorpdfstring{\\textbf{Forecasting" not in tex
+
+tex = re.sub(r"^(\\section\{\\texorpdfstring\{\\textbf\{Appendix)", lambda m: "\\clearpage\n" + m.group(1), tex, count=1, flags=re.M)
+assert "\\clearpage\n\\section{\\texorpdfstring{\\textbf{Appendix" in tex
+tex = re.sub(r"^(\\textbf\{Table \d+\.\})", lambda m: "\\needspace{8\\baselineskip}\n" + m.group(1), tex, flags=re.M)
+header = "% Generated verbatim from the Claude Doc final report (doc_figures/ = the doc's own images). Build: tectonic report.tex\n"
+open(out, "w", encoding="utf-8").write(header + tex)
