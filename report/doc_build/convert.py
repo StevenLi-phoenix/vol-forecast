@@ -1,4 +1,4 @@
-"""Convert the Claude Doc HTML export to report.tex verbatim (text untouched)."""
+"""Convert the HTML draft of the report (source.html) to report.tex verbatim (text untouched)."""
 import re, subprocess, sys, html as H
 
 src, out = sys.argv[1], sys.argv[2]
@@ -18,7 +18,7 @@ def mark(m):
 h = re.sub(r'<span data-atom="footnote" data-footnote="(\d+)"></span>', mark, h)
 print("footnotes", len(notes), "marks", len(order), file=sys.stderr)
 
-# 1a. footnote wording changes requested by the user
+# 1a. footnote wording changes
 NOTE_EDITS = [
     ("Approval for tree ensembles has been requested.",
      "Tree ensembles are not among the course approaches and may not be approved."),
@@ -28,7 +28,7 @@ for a, b in NOTE_EDITS:
     assert len(hits) == 1, a
     notes[hits[0]] = notes[hits[0]].replace(a, b)
 
-# 1b. explicit figure/table numbers (user request): references rewritten to the sequential numbers
+# 1b. explicit figure/table numbers: references rewritten to the sequential numbers
 REFS = [
     ("(Figure 3)", "(Figure 7)"),
     ("(Z1–Z5 in the table above)", "(Z1–Z5 in Table 2)"),
@@ -169,7 +169,7 @@ assert "\\section{\\texorpdfstring{\\textbf{Forecasting" not in tex
 
 tex = re.sub(r"^(\\section\{\\texorpdfstring\{\\textbf\{Appendix)", lambda m: "\\clearpage\n" + m.group(1), tex, count=1, flags=re.M)
 assert "\\clearpage\n\\section{\\texorpdfstring{\\textbf{Appendix" in tex
-# inline math the Doc kept as plain text (pandoc prints "r\_d", "RV\_t²" literally): typeset as math
+# inline math the HTML draft kept as plain text (pandoc prints "r\_d", "RV\_t²" literally): typeset as math
 TEX_MATH = [  # (old, new, expected count)
     (r"where r\_d is", r"where $r_d$ is", 1),
     (r"n\_\{t+1\} is the number", r"$n_{t+1}$ is the number", 1),
@@ -188,5 +188,5 @@ def need(cap):
     r = trows[k - 1]
     return r + 4 if r <= 20 else 4
 tex = re.sub(r"^(\\textbf\{Table \d+\.\})", lambda m: "\\needspace{" + str(need(m.group(1))) + "\\baselineskip}\n" + m.group(1), tex, flags=re.M)
-header = "% Generated verbatim from the Claude Doc final report (doc_figures/ = the doc's own images). Build: tectonic report.tex\n"
+header = "% Generated from doc_build/source.html by doc_build/convert.py (figures in doc_figures/). Build: tectonic report.tex\n"
 open(out, "w", encoding="utf-8").write(header + tex)
