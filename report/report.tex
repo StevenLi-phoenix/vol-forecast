@@ -123,7 +123,7 @@ December 13, 2026
 y_t = \log RV_{t+1}, \qquad RV_{t+1} = \sqrt{\frac{252}{n_{t+1}} \sum_{d \in t+1} r_d^2}
 \]
 
-where r\_d is the daily market return (Mkt-RF + RF) and n\_\{t+1\} is the number of trading days in week t+1. We drop weeks with fewer than three trading days, and rolling windows never bridge a dropped week.
+where $r_d$ is the daily market return (Mkt-RF + RF) and $n_{t+1}$ is the number of trading days in week t+1. We drop weeks with fewer than three trading days, and rolling windows never bridge a dropped week.
 
 {\textbf{Why it is interesting.} Volatility drives risk management (Value-at-Risk scales with it), option pricing and volatility-targeting portfolios. Unlike returns, volatility is strongly predictable because it clusters: calm weeks follow calm weeks and turbulent weeks follow turbulent weeks (Figure~1). We ask how much of that predictability a flexible model can add beyond a linear one.}
 
@@ -157,9 +157,9 @@ Definition and intuition
 \endlastfoot
 \texttt{lrv\_1w}, \texttt{lrv\_4w}, \texttt{lrv\_12w} & log RV of the current week; mean log RV over the last 4 and 12 weeks (volatility persistence at three horizons, as in the HAR model) \\
 \texttt{lvix} & log VIX close on the last trading day (the market's option-implied 30-day volatility forecast) \\
-\texttt{vrp} & variance risk premium (VIX/100)² − RV\_t² \\
+\texttt{vrp} & variance risk premium $(\text{VIX}/100)^2 - RV_t^2$ \\
 \texttt{ret\_1w}, \texttt{ret\_4w} & compounded market return over the last 1 and 4 weeks \\
-\texttt{neg\_}\texttt{ret\_1w} & min\texttt{ret\_1w},0: the leverage effect (volatility rises more after declines) \\
+\texttt{neg\_}\texttt{ret\_1w} & $\min($\texttt{ret\_1w}$, 0)$: the leverage effect (volatility rises more after declines) \\
 \texttt{max\_abs\_ret} & largest absolute daily market return in the week (jumps) \\
 {\texttt{lrv\_smb} \ldots~\texttt{lrv\_mom}} & log RV of the size, value, profitability, investment and momentum factors (stress inside the market) \\
 \texttt{term\_spread}, \texttt{credit\_spread} & T10Y3M and BAA10Y at week end (used only by the neural networks) \\
@@ -218,7 +218,7 @@ All statistics in this section use 1990--2018 only, so no information from the t
 
 \section{\texorpdfstring{\textbf{D. Supervised Modeling}}{D. Supervised Modeling}}\label{d-supervised-modeling}
 
-\textbf{Common protocol.} We select models by 5-fold walk-forward cross-validation on the development set (1990--2018), with a one-week gap between training and validation weeks. Each fold trains on all earlier weeks and validates on the next ≈5 years (Figure 7). The target looks one week ahead, so adjacent targets do not overlap and a one-week gap is a safety margin. For every configuration we record train and validation MSE, MAE and R², averaged over the 5 folds. Validation R² is out-of-sample: it is measured relative to predicting the training-fold mean (formula below). Baselines: the training mean (R²\_oos = 0, validation MSE 0.406) and the random walk, which predicts next week's log RV with this week's (0.286).
+\textbf{Common protocol.} We select models by 5-fold walk-forward cross-validation on the development set (1990--2018), with a one-week gap between training and validation weeks. Each fold trains on all earlier weeks and validates on the next ≈5 years (Figure 7). The target looks one week ahead, so adjacent targets do not overlap and a one-week gap is a safety margin. For every configuration we record train and validation MSE, MAE and R², averaged over the 5 folds. Validation R² is out-of-sample: it is measured relative to predicting the training-fold mean (formula below). Baselines: the training mean ($R^2_{\mathrm{oos}}$ = 0, validation MSE 0.406) and the random walk, which predicts next week's log RV with this week's (0.286).
 
 \[
 R^2_{\mathrm{oos}} = 1 - \frac{\sum_t \left(y_t - \hat{y}_t\right)^2}{\sum_t \left(y_t - \bar{y}_{\mathrm{train}}\right)^2}
@@ -271,11 +271,11 @@ We first fit ridge regression on the 14 raw features and on five nonlinear expan
 
 \begin{itemize}
 \item
-  \textbf{Raw space (Z0)} is flat for λ ≤ 100: with 1,250+ weeks and 14 features there is little variance to remove. For λ ≥ 10³ training and validation error rise together (underfitting). Best: λ = 10, validation MSE 0.166, R²\_oos = 0.58.
+  \textbf{Raw space (Z0)} is flat for λ ≤ 100: with 1,250+ weeks and 14 features there is little variance to remove. For λ ≥ 10³ training and validation error rise together (underfitting). Best: λ = 10, validation MSE 0.166, $R^2_{\mathrm{oos}}$ = 0.58.
 \item
   \textbf{Polynomial spaces overfit through extrapolation.} At small λ the cubic space reaches validation MSE above 30. Looking fold by fold, we found the blow-ups come from a few weeks where \texttt{vrp} lies far outside the training range (October 1997, z≈14; October 2008, z≈23): a polynomial raises that z-score to the power 2 or 3. Clipping features to the training fold's 1--99\% range removes most of the explosion (poly3 at λ=1: 8.4 → 1.5) but still does not beat the raw space.
 \item
-  \textbf{Effective degrees of freedom} df(λ) (formula below; d\_j are the singular values of Z) put all spaces on one complexity axis: most reach their minimum between 15 and 65 effective parameters, underfit below ≈10 and overfit above ≈90.
+  \textbf{Effective degrees of freedom} df(λ) (formula below; $d_j$ are the singular values of Z) put all spaces on one complexity axis: most reach their minimum between 15 and 65 effective parameters, underfit below ≈10 and overfit above ≈90.
 
   \[
 \mathrm{df}(\lambda) = \sum_j \frac{d_j^2}{d_j^2 + \lambda}
@@ -684,60 +684,60 @@ Tree & Random forest & T3 + regime distances & \texttt{max\_features} & 0.25 & 0
 Tree & Random forest & T3 + regime distances & \texttt{max\_features} & 0.33 & 0.067 & 0.176 & 0.550 \\
 Tree & Random forest & T3 + regime distances & \texttt{max\_features} & 0.6 & 0.061 & 0.177 & 0.549 \\
 Tree & Random forest & T3 + regime distances & \texttt{max\_features} & 1 & 0.058 & 0.180 & 0.540 \\
-Tree & Gradient boosting & T0 raw & n\_trees M & 10 & 0.195 & 0.278 & 0.309 \\
-Tree & Gradient boosting & T0 raw & n\_trees M & 25 & 0.138 & 0.210 & 0.471 \\
-Tree & Gradient boosting & T0 raw & n\_trees M & 50 & 0.108 & 0.186 & 0.527 \\
-Tree & Gradient boosting & T0 raw & n\_trees M & 100 & 0.084 & 0.187 & 0.525 \\
-Tree & Gradient boosting & T0 raw & n\_trees M & 250 & 0.049 & 0.192 & 0.511 \\
-Tree & Gradient boosting & T0 raw & n\_trees M & 500 & 0.024 & 0.200 & 0.491 \\
-Tree & Gradient boosting & T1 PCA rotation & n\_trees M & 10 & 0.199 & 0.277 & 0.312 \\
-Tree & Gradient boosting & T1 PCA rotation & n\_trees M & 25 & 0.143 & 0.215 & 0.459 \\
-Tree & Gradient boosting & T1 PCA rotation & n\_trees M & 50 & 0.111 & 0.193 & 0.511 \\
-Tree & Gradient boosting & T1 PCA rotation & n\_trees M & 100 & 0.083 & 0.190 & 0.518 \\
-Tree & Gradient boosting & T1 PCA rotation & n\_trees M & 250 & 0.047 & 0.196 & 0.502 \\
-Tree & Gradient boosting & T1 PCA rotation & n\_trees M & 500 & 0.022 & 0.204 & 0.482 \\
-Tree & Gradient boosting & T2 + linear index & n\_trees M & 10 & 0.191 & 0.266 & 0.339 \\
-Tree & Gradient boosting & T2 + linear index & n\_trees M & 25 & 0.135 & 0.200 & 0.494 \\
-Tree & Gradient boosting & T2 + linear index & n\_trees M & 50 & 0.108 & 0.181 & 0.540 \\
-Tree & Gradient boosting & T2 + linear index & n\_trees M & 100 & 0.084 & 0.181 & 0.539 \\
-Tree & Gradient boosting & T2 + linear index & n\_trees M & 250 & 0.050 & 0.190 & 0.518 \\
-Tree & Gradient boosting & T2 + linear index & n\_trees M & 500 & 0.024 & 0.200 & 0.494 \\
-Tree & Gradient boosting & T3 + regime distances & n\_trees M & 10 & 0.194 & 0.279 & 0.308 \\
-Tree & Gradient boosting & T3 + regime distances & n\_trees M & 25 & 0.136 & 0.210 & 0.473 \\
-Tree & Gradient boosting & T3 + regime distances & n\_trees M & 50 & 0.105 & 0.185 & 0.531 \\
-Tree & Gradient boosting & T3 + regime distances & n\_trees M & 100 & 0.080 & 0.184 & 0.533 \\
-Tree & Gradient boosting & T3 + regime distances & n\_trees M & 250 & 0.046 & 0.191 & 0.514 \\
-Tree & Gradient boosting & T3 + regime distances & n\_trees M & 500 & 0.022 & 0.199 & 0.495 \\
-Tree & GBM depth 1 & T0 raw & n\_trees M & 10 & 0.230 & 0.319 & 0.211 \\
-Tree & GBM depth 1 & T0 raw & n\_trees M & 25 & 0.185 & 0.254 & 0.367 \\
-Tree & GBM depth 1 & T0 raw & n\_trees M & 50 & 0.154 & 0.213 & 0.464 \\
-Tree & GBM depth 1 & T0 raw & n\_trees M & 100 & 0.133 & 0.189 & 0.522 \\
-Tree & GBM depth 1 & T0 raw & n\_trees M & 250 & 0.117 & 0.181 & 0.540 \\
-Tree & GBM depth 1 & T0 raw & n\_trees M & 500 & 0.106 & 0.188 & 0.523 \\
-Tree & GBM depth 2 & T0 raw & n\_trees M & 10 & 0.208 & 0.287 & 0.289 \\
-Tree & GBM depth 2 & T0 raw & n\_trees M & 25 & 0.156 & 0.219 & 0.450 \\
-Tree & GBM depth 2 & T0 raw & n\_trees M & 50 & 0.129 & 0.189 & 0.523 \\
-Tree & GBM depth 2 & T0 raw & n\_trees M & 100 & 0.109 & 0.183 & 0.536 \\
-Tree & GBM depth 2 & T0 raw & n\_trees M & 250 & 0.082 & 0.188 & 0.523 \\
-Tree & GBM depth 2 & T0 raw & n\_trees M & 500 & 0.057 & 0.199 & 0.495 \\
-Tree & GBM depth 5 & T0 raw & n\_trees M & 10 & 0.173 & 0.275 & 0.317 \\
-Tree & GBM depth 5 & T0 raw & n\_trees M & 25 & 0.100 & 0.210 & 0.473 \\
-Tree & GBM depth 5 & T0 raw & n\_trees M & 50 & 0.061 & 0.192 & 0.514 \\
-Tree & GBM depth 5 & T0 raw & n\_trees M & 100 & 0.035 & 0.192 & 0.514 \\
-Tree & GBM depth 5 & T0 raw & n\_trees M & 250 & 0.010 & 0.199 & 0.497 \\
-Tree & GBM depth 5 & T0 raw & n\_trees M & 500 & 0.002 & 0.201 & 0.492 \\
-Tree & GBM Huber loss & T0 raw & n\_trees M & 10 & 0.197 & 0.280 & 0.307 \\
-Tree & GBM Huber loss & T0 raw & n\_trees M & 25 & 0.140 & 0.210 & 0.474 \\
-Tree & GBM Huber loss & T0 raw & n\_trees M & 50 & 0.110 & 0.183 & 0.535 \\
-Tree & GBM Huber loss & T0 raw & n\_trees M & 100 & 0.087 & 0.180 & 0.543 \\
-Tree & GBM Huber loss & T0 raw & n\_trees M & 250 & 0.056 & 0.187 & 0.525 \\
-Tree & GBM Huber loss & T0 raw & n\_trees M & 500 & 0.031 & 0.195 & 0.505 \\
-Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 0 & 0.143 & 0.166 & 0.577 \\
-Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 10 & 0.134 & 0.166 & 0.576 \\
-Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 25 & 0.122 & 0.167 & 0.573 \\
-Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 50 & 0.107 & 0.170 & 0.565 \\
-Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 100 & 0.087 & 0.173 & 0.557 \\
-Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & n\_trees M & 250 & 0.051 & 0.184 & 0.531 \\
+Tree & Gradient boosting & T0 raw & \texttt{n\_trees} M & 10 & 0.195 & 0.278 & 0.309 \\
+Tree & Gradient boosting & T0 raw & \texttt{n\_trees} M & 25 & 0.138 & 0.210 & 0.471 \\
+Tree & Gradient boosting & T0 raw & \texttt{n\_trees} M & 50 & 0.108 & 0.186 & 0.527 \\
+Tree & Gradient boosting & T0 raw & \texttt{n\_trees} M & 100 & 0.084 & 0.187 & 0.525 \\
+Tree & Gradient boosting & T0 raw & \texttt{n\_trees} M & 250 & 0.049 & 0.192 & 0.511 \\
+Tree & Gradient boosting & T0 raw & \texttt{n\_trees} M & 500 & 0.024 & 0.200 & 0.491 \\
+Tree & Gradient boosting & T1 PCA rotation & \texttt{n\_trees} M & 10 & 0.199 & 0.277 & 0.312 \\
+Tree & Gradient boosting & T1 PCA rotation & \texttt{n\_trees} M & 25 & 0.143 & 0.215 & 0.459 \\
+Tree & Gradient boosting & T1 PCA rotation & \texttt{n\_trees} M & 50 & 0.111 & 0.193 & 0.511 \\
+Tree & Gradient boosting & T1 PCA rotation & \texttt{n\_trees} M & 100 & 0.083 & 0.190 & 0.518 \\
+Tree & Gradient boosting & T1 PCA rotation & \texttt{n\_trees} M & 250 & 0.047 & 0.196 & 0.502 \\
+Tree & Gradient boosting & T1 PCA rotation & \texttt{n\_trees} M & 500 & 0.022 & 0.204 & 0.482 \\
+Tree & Gradient boosting & T2 + linear index & \texttt{n\_trees} M & 10 & 0.191 & 0.266 & 0.339 \\
+Tree & Gradient boosting & T2 + linear index & \texttt{n\_trees} M & 25 & 0.135 & 0.200 & 0.494 \\
+Tree & Gradient boosting & T2 + linear index & \texttt{n\_trees} M & 50 & 0.108 & 0.181 & 0.540 \\
+Tree & Gradient boosting & T2 + linear index & \texttt{n\_trees} M & 100 & 0.084 & 0.181 & 0.539 \\
+Tree & Gradient boosting & T2 + linear index & \texttt{n\_trees} M & 250 & 0.050 & 0.190 & 0.518 \\
+Tree & Gradient boosting & T2 + linear index & \texttt{n\_trees} M & 500 & 0.024 & 0.200 & 0.494 \\
+Tree & Gradient boosting & T3 + regime distances & \texttt{n\_trees} M & 10 & 0.194 & 0.279 & 0.308 \\
+Tree & Gradient boosting & T3 + regime distances & \texttt{n\_trees} M & 25 & 0.136 & 0.210 & 0.473 \\
+Tree & Gradient boosting & T3 + regime distances & \texttt{n\_trees} M & 50 & 0.105 & 0.185 & 0.531 \\
+Tree & Gradient boosting & T3 + regime distances & \texttt{n\_trees} M & 100 & 0.080 & 0.184 & 0.533 \\
+Tree & Gradient boosting & T3 + regime distances & \texttt{n\_trees} M & 250 & 0.046 & 0.191 & 0.514 \\
+Tree & Gradient boosting & T3 + regime distances & \texttt{n\_trees} M & 500 & 0.022 & 0.199 & 0.495 \\
+Tree & GBM depth 1 & T0 raw & \texttt{n\_trees} M & 10 & 0.230 & 0.319 & 0.211 \\
+Tree & GBM depth 1 & T0 raw & \texttt{n\_trees} M & 25 & 0.185 & 0.254 & 0.367 \\
+Tree & GBM depth 1 & T0 raw & \texttt{n\_trees} M & 50 & 0.154 & 0.213 & 0.464 \\
+Tree & GBM depth 1 & T0 raw & \texttt{n\_trees} M & 100 & 0.133 & 0.189 & 0.522 \\
+Tree & GBM depth 1 & T0 raw & \texttt{n\_trees} M & 250 & 0.117 & 0.181 & 0.540 \\
+Tree & GBM depth 1 & T0 raw & \texttt{n\_trees} M & 500 & 0.106 & 0.188 & 0.523 \\
+Tree & GBM depth 2 & T0 raw & \texttt{n\_trees} M & 10 & 0.208 & 0.287 & 0.289 \\
+Tree & GBM depth 2 & T0 raw & \texttt{n\_trees} M & 25 & 0.156 & 0.219 & 0.450 \\
+Tree & GBM depth 2 & T0 raw & \texttt{n\_trees} M & 50 & 0.129 & 0.189 & 0.523 \\
+Tree & GBM depth 2 & T0 raw & \texttt{n\_trees} M & 100 & 0.109 & 0.183 & 0.536 \\
+Tree & GBM depth 2 & T0 raw & \texttt{n\_trees} M & 250 & 0.082 & 0.188 & 0.523 \\
+Tree & GBM depth 2 & T0 raw & \texttt{n\_trees} M & 500 & 0.057 & 0.199 & 0.495 \\
+Tree & GBM depth 5 & T0 raw & \texttt{n\_trees} M & 10 & 0.173 & 0.275 & 0.317 \\
+Tree & GBM depth 5 & T0 raw & \texttt{n\_trees} M & 25 & 0.100 & 0.210 & 0.473 \\
+Tree & GBM depth 5 & T0 raw & \texttt{n\_trees} M & 50 & 0.061 & 0.192 & 0.514 \\
+Tree & GBM depth 5 & T0 raw & \texttt{n\_trees} M & 100 & 0.035 & 0.192 & 0.514 \\
+Tree & GBM depth 5 & T0 raw & \texttt{n\_trees} M & 250 & 0.010 & 0.199 & 0.497 \\
+Tree & GBM depth 5 & T0 raw & \texttt{n\_trees} M & 500 & 0.002 & 0.201 & 0.492 \\
+Tree & GBM Huber loss & T0 raw & \texttt{n\_trees} M & 10 & 0.197 & 0.280 & 0.307 \\
+Tree & GBM Huber loss & T0 raw & \texttt{n\_trees} M & 25 & 0.140 & 0.210 & 0.474 \\
+Tree & GBM Huber loss & T0 raw & \texttt{n\_trees} M & 50 & 0.110 & 0.183 & 0.535 \\
+Tree & GBM Huber loss & T0 raw & \texttt{n\_trees} M & 100 & 0.087 & 0.180 & 0.543 \\
+Tree & GBM Huber loss & T0 raw & \texttt{n\_trees} M & 250 & 0.056 & 0.187 & 0.525 \\
+Tree & GBM Huber loss & T0 raw & \texttt{n\_trees} M & 500 & 0.031 & 0.195 & 0.505 \\
+Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & \texttt{n\_trees} M & 0 & 0.143 & 0.166 & 0.577 \\
+Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & \texttt{n\_trees} M & 10 & 0.134 & 0.166 & 0.576 \\
+Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & \texttt{n\_trees} M & 25 & 0.122 & 0.167 & 0.573 \\
+Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & \texttt{n\_trees} M & 50 & 0.107 & 0.170 & 0.565 \\
+Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & \texttt{n\_trees} M & 100 & 0.087 & 0.173 & 0.557 \\
+Tree & GBM from ridge (f0 = ridge) & T0 raw (standardized) & \texttt{n\_trees} M & 250 & 0.051 & 0.184 & 0.531 \\
 KNN & KNN & Z0 raw & k & 1 & 0.000 & 0.333 & 0.159 \\
 KNN & KNN & Z0 raw & k & 5 & 0.122 & 0.217 & 0.447 \\
 KNN & KNN & Z0 raw & k & 15 & 0.143 & 0.199 & 0.494 \\

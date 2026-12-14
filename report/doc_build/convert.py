@@ -169,6 +169,20 @@ assert "\\section{\\texorpdfstring{\\textbf{Forecasting" not in tex
 
 tex = re.sub(r"^(\\section\{\\texorpdfstring\{\\textbf\{Appendix)", lambda m: "\\clearpage\n" + m.group(1), tex, count=1, flags=re.M)
 assert "\\clearpage\n\\section{\\texorpdfstring{\\textbf{Appendix" in tex
+# inline math the Doc kept as plain text (pandoc prints "r\_d", "RV\_t²" literally): typeset as math
+TEX_MATH = [  # (old, new, expected count)
+    (r"where r\_d is", r"where $r_d$ is", 1),
+    (r"n\_\{t+1\} is the number", r"$n_{t+1}$ is the number", 1),
+    (r"(VIX/100)² − RV\_t²", r"$(\text{VIX}/100)^2 - RV_t^2$", 1),
+    (r"R²\_oos", r"$R^2_{\mathrm{oos}}$", 2),
+    (r"d\_j are the singular", r"$d_j$ are the singular", 1),
+    (r"min\texttt{ret\_1w},0:", r"$\min($\texttt{ret\_1w}$, 0)$:", 1),
+    (r"n\_trees M", r"\texttt{n\_trees} M", 54),
+]
+for a, b, n in TEX_MATH:
+    assert tex.count(a) == n, (a, tex.count(a))
+    tex = tex.replace(a, b)
+    print(f"math fix x{n}: {a!r} -> {b!r}", file=sys.stderr)
 def need(cap):
     k = int(re.search(r"Table (\d+)", cap).group(1))
     r = trows[k - 1]
