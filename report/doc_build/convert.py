@@ -95,7 +95,7 @@ def pandoc(s, standalone=False):
     if standalone:
         args += ["-s",
                  "-V", f"geometry:margin={MARGIN}", "-V", f"fontsize={FONT}",
-                 "-V", "mainfont=STIXGeneral", "-V", "monofont=Menlo",
+                 "-V", "mainfont=Times New Roman", "-V", "monofont=Menlo",
                  "-V", "mathfont=STIX Two Math", "-V", "colorlinks=true",
                  "-V", "documentclass=article",
                  "-H", os.path.join(os.path.dirname(os.path.abspath(__file__)), "header.tex")]
