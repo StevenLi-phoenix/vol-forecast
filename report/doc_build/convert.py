@@ -18,6 +18,16 @@ def mark(m):
 h = re.sub(r'<span data-atom="footnote" data-footnote="(\d+)"></span>', mark, h)
 print("footnotes", len(notes), "marks", len(order), file=sys.stderr)
 
+# 1a. footnote wording changes requested by the user
+NOTE_EDITS = [
+    ("Approval for tree ensembles has been requested.",
+     "Tree ensembles are not among the course approaches and may not be approved; we report them as supplementary results."),
+]
+for a, b in NOTE_EDITS:
+    hits = [k for k, v in notes.items() if a in v]
+    assert len(hits) == 1, a
+    notes[hits[0]] = notes[hits[0]].replace(a, b)
+
 # 1b. explicit figure/table numbers (user request): references rewritten to the sequential numbers
 REFS = [
     ("(Figure 3)", "(Figure 7)"),
