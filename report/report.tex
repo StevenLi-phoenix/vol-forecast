@@ -118,7 +118,7 @@ where r\_d is the daily market return (Mkt-RF + RF) and n\_\{t+1\} is the number
 
 \textbf{Features.} Each week has 16 features (Table 1); the linear, KNN and tree models use the first 14, and the neural networks use all 16. All features use data up to and including week t; only the target looks at week t+1.
 
-\needspace{8\baselineskip}
+\needspace{4\baselineskip}
 \textbf{Table 1.} \emph{Features.}
 
 {\def\LTcaptype{none} % do not increment counter
@@ -218,7 +218,7 @@ R^2_{\mathrm{oos}} = 1 - \frac{\sum_t \left(y_t - \hat{y}_t\right)^2}{\sum_t \le
 
 We train each approach on the untransformed features plus at least three feature transformations, each with at least six regularisation values. Besides the three course approaches (the linear regression family, KNN and neural networks), we use several methods beyond the lecture list\footnote{WLS/GLS, Huber, LAD/quantile, Lasso, Elastic Net, splines, random Fourier features, kernel ridge and PCR/PLS, approved by Prof. Sellie by email on November 8, 2026.} and report tree ensembles as an additional family\footnote{Approval for tree ensembles has been requested.}.
 
-\needspace{8\baselineskip}
+\needspace{4\baselineskip}
 \textbf{Table 2.} \emph{Approaches, feature spaces and regularisation grids.}
 
 {\def\LTcaptype{none} % do not increment counter
@@ -378,7 +378,7 @@ We trained two network types on the 16 features. The MLP flattens an L×16 input
 
 Table 3 gives the best configuration of each model. The results for every feature space and setting of all 254 linear/tree/KNN configurations and all 64 network configurations (train and validation metrics) are in the Appendix. Validation curves are in Figures 8--15 and 21.
 
-\needspace{8\baselineskip}
+\needspace{4\baselineskip}
 \textbf{Table 3.} \emph{Best configuration of each model (validation MSE, mean over 5 walk-forward folds). Huber, Elastic Net, weighted least squares, PCR and PLS on the raw features land at 0.165--0.166, the same as ridge.}
 
 {\def\LTcaptype{none} % do not increment counter
@@ -410,7 +410,7 @@ Baseline & Training mean & -- & -- & 0.300 & 0.406 & 0.071 & 0.000 \\
 
 We chose each family's representative on validation MSE alone, refitted it on the full 1990--2018 development set and scored it once on the 404 test weeks (2019-01-04 to 2026-09-25).\footnote{Network results are the mean over 3 seeds; the test-MSE standard deviation across seeds is at most 0.0002.}
 
-\needspace{8\baselineskip}
+\needspace{4\baselineskip}
 \textbf{Table 4.} \emph{Validation (walk-forward, 1990--2018) and test (2019 onward) performance of the selected models.}
 
 {\def\LTcaptype{none} % do not increment counter
@@ -474,7 +474,7 @@ Xi Lu: linear regression family, tree-based methods and KNN (D.1, D.2), the rela
 \clearpage
 \section{\texorpdfstring{\textbf{Appendix: full results tables}}{Appendix: full results tables}}\label{appendix-full-results-tables}
 
-\needspace{8\baselineskip}
+\needspace{4\baselineskip}
 \textbf{Table 5.} \emph{All linear-family, tree and KNN configurations (D.1, D.2): mean over 5 walk-forward folds.}
 
 {\def\LTcaptype{none} % do not increment counter
@@ -742,7 +742,7 @@ KNN & KNN & Z3 core-5 poly2→PCA & k & 160 & 0.189 & 0.292 & 0.274 \\
 \end{longtable}
 }
 
-\needspace{8\baselineskip}
+\needspace{4\baselineskip}
 \textbf{Table 6.} \emph{All neural-network configurations (D.3): mean over 5 folds and 3 seeds.}
 
 {\def\LTcaptype{none} % do not increment counter

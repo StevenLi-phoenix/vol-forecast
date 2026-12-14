@@ -126,6 +126,6 @@ assert "\\section{\\texorpdfstring{\\textbf{Forecasting" not in tex
 
 tex = re.sub(r"^(\\section\{\\texorpdfstring\{\\textbf\{Appendix)", lambda m: "\\clearpage\n" + m.group(1), tex, count=1, flags=re.M)
 assert "\\clearpage\n\\section{\\texorpdfstring{\\textbf{Appendix" in tex
-tex = re.sub(r"^(\\textbf\{Table \d+\.\})", lambda m: "\\needspace{8\\baselineskip}\n" + m.group(1), tex, flags=re.M)
+tex = re.sub(r"^(\\textbf\{Table \d+\.\})", lambda m: "\\needspace{4\\baselineskip}\n" + m.group(1), tex, flags=re.M)
 header = "% Generated verbatim from the Claude Doc final report (doc_figures/ = the doc's own images). Build: tectonic report.tex\n"
 open(out, "w", encoding="utf-8").write(header + tex)
