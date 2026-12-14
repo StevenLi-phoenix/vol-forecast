@@ -45,8 +45,10 @@ for a, b in REFS:
     h, cnt = re.subn(pat, lambda m: b, h)
     assert cnt == 1, (a, cnt)
 tn = [0]
+trows = []
 def tcap(m):
     tn[0] += 1
+    trows.append(len(re.findall(r"<tr>", h[m.end():h.find("</table>", m.end())])))
     return f"<p><strong>Table {tn[0]}.</strong> {m.group(1)}</p>{m.group(2)}"
 h = re.sub(r"<p>(<em>(?:(?!</p>).)*?</em>)</p>(\s*<table>)", tcap, h, flags=re.S)
 print("tables", tn[0], file=sys.stderr)
@@ -63,6 +65,8 @@ print("equations", len(eqs), file=sys.stderr)
 import os
 FONT = os.environ.get("VF_FONTSIZE", "10pt"); MARGIN = os.environ.get("VF_MARGIN", "0.6in")
 PAIRW = os.environ.get("VF_PAIRH", "1.3in"); SINGH = os.environ.get("VF_SINGH", "1.4in")
+SINGW = os.environ.get("VF_SINGW", "0.7")
+FLOATPOS = os.environ.get("VF_FLOAT", "!htbp")
 figs = []
 def fig(m):
     k = len(figs) + 1
@@ -70,6 +74,11 @@ def fig(m):
     return f"<p>FIGMARK{len(figs)-1}X</p>"
 h = re.sub(r'<p><img src="blob/[^"]+"[^>]*></p>\s*<p>(<em>.*?)</p>', fig, h, flags=re.S)
 print("images", len(figs), file=sys.stderr)
+# float Figure 1 from the paragraph that first cites it, so it can land on page 1
+_m = re.search(r"<p>FIGMARK0X</p>\s*", h); h = h[:_m.start()] + h[_m.end():]
+_c = re.search(r"\(Figure[ \u00a0]1\)", h); assert _c
+_i = h.find("</p>", _c.end()) + len("</p>")
+h = h[:_i] + "<p>FIGMARK0X</p>" + h[_i:]
 
 # 4. column widths for tables with long text (keeps them inside the margins)
 def strip(s):
@@ -124,8 +133,12 @@ def group(m):
         if len(chunk) == 2:
             body = one(chunk[0], "0.485", PAIRW) + "\\hfill\n" + one(chunk[1], "0.485", PAIRW)
         else:
-            body = one(chunk[0], "0.7", SINGH)
-        out.append("\\begin{center}\n" + body + "\n\\end{center}")
+            body = one(chunk[0], SINGW, SINGH)
+        if FLOATPOS == "none":
+            out.append("\\begin{center}\n" + body + "\n\\end{center}")
+        else:
+            pos = "!hb" if chunk == [0] else FLOATPOS  # Figure 1: never above the title
+            out.append("\\begin{figure}[" + pos + "]\\centering\n" + body + "\n\\end{figure}")
     return "\n".join(out)
 tex = re.sub(r"FIGMARK\d+X(?:\s*FIGMARK\d+X)*", group, tex)
 assert "FIGMARK" not in tex
@@ -136,6 +149,10 @@ assert "\\section{\\texorpdfstring{\\textbf{Forecasting" not in tex
 
 tex = re.sub(r"^(\\section\{\\texorpdfstring\{\\textbf\{Appendix)", lambda m: "\\clearpage\n" + m.group(1), tex, count=1, flags=re.M)
 assert "\\clearpage\n\\section{\\texorpdfstring{\\textbf{Appendix" in tex
-tex = re.sub(r"^(\\textbf\{Table \d+\.\})", lambda m: "\\needspace{4\\baselineskip}\n" + m.group(1), tex, flags=re.M)
+def need(cap):
+    k = int(re.search(r"Table (\d+)", cap).group(1))
+    r = trows[k - 1]
+    return r + 4 if r <= 20 else 4
+tex = re.sub(r"^(\\textbf\{Table \d+\.\})", lambda m: "\\needspace{" + str(need(m.group(1))) + "\\baselineskip}\n" + m.group(1), tex, flags=re.M)
 header = "% Generated verbatim from the Claude Doc final report (doc_figures/ = the doc's own images). Build: tectonic report.tex\n"
 open(out, "w", encoding="utf-8").write(header + tex)
